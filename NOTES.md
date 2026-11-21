@@ -2,6 +2,16 @@
 
 ## Local Redmi 9T NFC port handoff (2026-11-07)
 
+### V41 ACTIONS STARTED; STOPPED (2026-11-22)
+
+Pushed efc4b59d4295f6739788d0e7e51683ce53db6533 to fork/lemon-bringup.
+gh confirmed run44955375967 in_progress at exact SHA:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/44955375967
+STOP after launch per user preference; await completion report. No phone
+writes/reboot, artifacts downloaded or v41 boot built. Phone last TWRP/v40.
+Then verify CI/artifact, use private v41 builder below and request explicit
+flash/start confirmation. Combined block1 still incomplete until GPU proof.
+
 ### V40 HARDWARE LOG; V41 FIX READY FOR COMBINED-BLOCK CI (2026-11-22)
 
 User returned TWRP. Read-only research/read_v40_log.py saved private
