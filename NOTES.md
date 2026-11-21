@@ -2,6 +2,23 @@
 
 ## Local Redmi 9T NFC port handoff (2026-11-07)
 
+### V41 FLASHED; REBOOT REQUESTED, AWAIT HARDWARE LOG (2026-11-22)
+
+User explicitly approved flash/start with "да". research/flash_v41.py passed
+previous full v40 boot SHA, exact target/size and protected hashes.
+Wrote17055744bytes/4164blocks. Prefix readback matches image SHA256
+938a8c0284262532afc519dc899e14c6a160fe79a5820b68967751ac3d4265a3.
+Full v41 boot SHA256
+3bfd13a729da0cf238e42748652afca42ac42157d25ff87792c6f6da1f3cae1f.
+Recovery/dtbo unchanged; flash script did not write userdata. Separate adb
+reboot completed successfully. Hardware result UNKNOWN. User waits20-30sec
+after lock-screen clocks appear then returns TWRP; if no clocks within3min,
+returns recovery anyway. Adapt research/read_v40_log.py output names to v41,
+read persistent log without writes. Check RO+X permission marker, PF/IND at
+SQE start, combined checkpoint mask1f/executed marker+scratch, ME_INIT/WPTR,
+faults and cleanup halt/unroute/disable/restored. No new Actions. Do not
+claim combined block1 complete until actual GPU write proof.
+
 ### V41 BUILD SUCCESS; BOOT READY, AWAIT FLASH APPROVAL (2026-11-22)
 
 User reported completion. gh confirms run44955375967 SUCCESS at
