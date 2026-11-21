@@ -2,6 +2,27 @@
 
 ## Local Redmi 9T NFC port handoff (2026-11-07)
 
+### V41 BUILD SUCCESS; BOOT READY, AWAIT FLASH APPROVAL (2026-11-22)
+
+User reported completion. gh confirms run44955375967 SUCCESS at
+efc4b59d4295f6739788d0e7e51683ce53db6533. Kernel artifact14727458177,
+66872534-byte ZIP verified SHA256
+a32273865f4303c0b3b6623a7b3eaef7eeca3aaeaf83b3ef39543c18d4709c0d.
+research/download_v41.py extracted kernel/SHA256SUMS only; signed JSON removed.
+xnu/out-gpu-cp-exec-kernel/kernel.development.sweet ARM64 Mach-O and
+SHA256SUMS verified; kernel SHA256
+8ce75015251093f366c4923ab62a5ba4e64d552d6019383c8f3a3a97ffd8b489.
+research/build_gpu_cp_exec_v41_boot.py passed permission/cleanup/combined
+markers and firmware/ADT/layout/RAM/DTB checks. Image
+shim/out/lemon-gpu-cp-exec/boot-lemon-gpu-cp-exec-v41.img,
+17055744bytes/4164blocks SHA256
+938a8c0284262532afc519dc899e14c6a160fe79a5820b68967751ac3d4265a3.
+research/flash_v41.py prepared/compiled, NOT EXECUTED; previous full v40 boot
+SHA8c227733a7d7149470fcfc4303195ddc3de4c9965de4e91c0894503063c452b4,
+exact target/size, protected recovery/dtbo and prefix readback checks retained.
+ADB recovery visible. No phone write/reboot or new Actions. Await explicit
+flash/start approval; combined block1 hardware proof still incomplete.
+
 ### V41 ACTIONS STARTED; STOPPED (2026-11-22)
 
 Pushed efc4b59d4295f6739788d0e7e51683ce53db6533 to fork/lemon-bringup.
