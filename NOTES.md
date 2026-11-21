@@ -2,6 +2,33 @@
 
 ## Local Redmi 9T NFC port handoff (2026-11-07)
 
+### V41 HARDWARE SUCCESS: COMBINED BLOCK1 COMPLETE (2026-11-22)
+
+User returned TWRP. Read-only research/read_v41_log.py saved private
+lemon-v41-log.bin/.txt:129747bytes/flush12. Actual hardware FULL SUCCESS:
+LEMON GPU CP: combined checkpoints=0x1f expected=0x1f
+LEMON GPU CP: executed=1 marker=0x600df00d scratch=0xcafe6101
+Final stepMEM_WRITE,RPTR12/WPTR12 (hex18dwords),STATUS1 idle,
+HW_FAULT0,CP_INT0,INT0,FSR400/Format2/faults0,GFSR0. Thus actual owned
+SMMU translation, SQE instruction fetch, ME_INIT and GPU memory write/scratch
+proof passed. No longer merely a host model or register-readback checkpoint.
+Old FAR381508282486/syndrome50004 unchanged with no fault bits: stale state.
+No secure-mode switch, graphics draw, GPU user client or UI acceleration yet.
+
+Cleanup halted1/unrouted1/disabled1/restored0,77824bytes retained. Old initially
+invalid S2CR4a20ff restoration still reads0; separate reporting correct, owned
+SMR0 and SCTLR0 confirmed. All referenced memory retained until reboot, no
+unsafe free.5/5CPUs SGI,power stage5,core config all pass; memory-prep PA102d9c000,
+CP table PA102db1000. SpringBoard/backboardd exec found,no panic( found.
+No phone writes/reboot or Actions during log read. Phone TWRP/v41, full boot
+SHA3bfd13a729da0cf238e42748652afca42ac42157d25ff87792c6f6da1f3cae1f.
+
+User-authorized combined block1 is now COMPLETE. Next separate block2:
+proper A610 protected-mode/ZAP requirements + first real draw, then driver
+service and Mesa/CA. Do not claim Metal or interface acceleration from CP
+memory-write proof. Apollo review above is a candidate source, no production
+donor code imported. Stop here and report concrete hardware success.
+
 ### V41 FLASHED; REBOOT REQUESTED, AWAIT HARDWARE LOG (2026-11-22)
 
 User explicitly approved flash/start with "да". research/flash_v41.py passed

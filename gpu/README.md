@@ -26,7 +26,16 @@ no Pixel 3 kernel, clock, regulator, SMMU or GMU initialization was copied.
 
 ## Checks performed
 
-### v41 SQE execute permission and cleanup (patch0043, prepared)
+### v41 SQE execute permission and cleanup (patch0043, hardware verified)
+
+Hardware v41 completed the entire first block: `checkpoints=0x1f`,
+`executed=1`, GPU-written marker `0x600df00d`, scratch `0xcafe6101`,
+RPTR/WPTR both18dwords. ME_INIT and MEM_WRITE completed with idle status,
+no CP errors and no local/global SMMU faults. This proves actual SQE execution
+and GPU memory access through our tables. It does not demonstrate graphics,
+secure-mode transition, a GPU user client or interface acceleration.
+Cleanup confirmed halt, no attached route and disabled context; `restored=0`
+records the still-rejected inactive S2CR restoration. Allocations were retained.
 
 v40 hardware passed context enable, route attach and SQE control startup
 (`checkpoints=0x7`). Before any WPTR submission, SMMU reported permission
@@ -45,7 +54,7 @@ read back zero), despite removing the SMR successfully. Cleanup now reports
 saved-entry restoration separately from verified unroute. Confirmed SQE halt,
 invalid owned SMR and no other route to the context permit context disabling;
 failure to restore inactive S2CR remains visible as `restored=0`. Buffers stay
-retained, foreign routes remain untouched. Hardware v41 is untested.
+retained, foreign routes remain untouched. Hardware result is recorded above.
 
 ### v40 combined SMMU/SQE/command proof (patch0042, hardware pending)
 
