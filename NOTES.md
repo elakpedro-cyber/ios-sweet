@@ -2,6 +2,70 @@
 
 ## Local Redmi 9T NFC port handoff (2026-11-07)
 
+### STOPPED AT USER REQUEST; STAGE1/V42 WIP (2026-11-22)
+
+User explicitly said "останови". STOP until user resumes. No new Actions,
+push, phone writes or reboot in this implementation turn. Phone last TWRP/v41.
+The already verified v41 combined CP block remains the hardware baseline.
+
+New requested stage1 = protected mode + first A610 draw + LemonGPU interface.
+UNFINISHED private sources research/lemon_gpu_stage1.c/.h implement exact
+stock ZAP metadata validation, PAS13 SMC64 query/init/mem_setup/auth, bounded
+interrupt/busy handling, private Normal NC metadata retained, reserved code
+copy/readback, CP_SET_SECURE_MODE0 and fixed64x64 two-rectangle blit with
+four GPU fences/every-pixel verification. These modules HAVE NOT BEEN TESTED
+OR COMPILED YET. No hardware secure-mode/draw result. Need independent SCM/
+ELF/PM4/blitter model, fault cases and full ARM compile before any CI.
+
+Read-only TWRP DT verified reserved-memory/gpu_region@55A15000 compatible
+removed-dma-pool,no-map,phandle186,reg base55a15000 size2000. Stock private
+a610_zap.mdt6860,b02=2096,ELF3phdrs: codePT_LOAD paddr5000,filesz=memsz2096,
+flags08000007(relocatable),hash6712+header148. Relocate code to real reserved
+region, never physical5000. Source metadata allocated dedicated8KiB contiguous
+Normal NC via pmap attrs, can be above4G (SMC64); hardware acceptance unknown.
+No direct SECVID_TRUST fallback, no assumed success after any SCM error.
+PAS shutdown only after successful own INIT_IMAGE and caller CP halt/unroute.
+
+Verified Mesa25.0.7 release archive SHA592272df3cf01e85e7db300c449df5061092574d099da275d19e97ef0510f8a6
+downloaded privately, selected source files research/mesa-stage1, manifest.
+research/fetch_stage1_mesa.py uses verified archive after Gitiles tag404.
+A610 one CCU,sysmem color offset10000=>RB_CCU08000000,PC_MODEf/POWER0,
+TPL1/GRAS/SP_CHICKEN/HLSQ magic0,UCHE_CLIENT_PF4 at e19 (corrected guessed
+e0a before tests; e0a is high trap-base). Never copy A630 magic or2CCUs.
+Module emits fixed linear BGRA64x64/256pitch into private GPUVA2000c000,
+orange full image/green32x32 center, no framebuffer mapping. Verify all
+registers/packets against pinned Mesa/XML; no claim image works yet.
+
+research/integrate_stage1.py already modified working XNU and private CP:
+new mode8 extends outer power/memory gates; mode7 keeps v41. CP image pages
+c000..ffff mapped RW/NX in mode8,16KiB canary; existing code RO+X/ring RO+NX
+preserved. Bounded ring1024words with overflow rejection; stage1 callback
+only after CP marker proof. On stage result7/live context keeps GPU and tries
+LemonGPUStart; otherwise existing halt/unroute/disable then own PAS shutdown.
+Private lemon_gpu_cp_v41.c/lemon_gpu_v41.c and bsd-conf-files-v41/
+iokit-conf-files-v41 snapshots are previous baselines. Current private
+lemon_gpu_cp.c,lemon_gpu_v42.c and working tree carry WIP. Existing CP test
+49cases + mode8 publication/failure gate stubs PASS; ARM full CP compile PASS
+(research/gpu-cp-v42-tests.txt). Outer mode8 gate test PASS
+(research/gpu-gate-v42-tests.txt). These DO NOT TEST actual stage1 module.
+
+research/LemonGPU.cpp copied to working iokit/Kernel/arm/LemonGPU.cpp, NOT
+COMPILED. Read-only diagnostic service, typef610/selector0 ->16u32 status,
+published only after stage result7. Explicit MesaSubmissionReady=false;
+rejects msm type0. No BO allocation/mapping or Mesa command submission ABI
+implemented yet. This is a diagnostic foundation, NOT completed requested
+stage1 driver. Need remaining real BO/submit user-client work after rendering
+is established; do not claim full LemonGPU/MSM interface from this stub.
+
+Tracked WIP modifications ONLY tools/test-lemon-gpu-cp.py and
+tools/test-lemon-gpu-probe.py, left uncommitted intentionally. Working XNU
+bsd/conf/files and iokit/conf/files append stage1 C/service CPP. No new public
+patch0044, workflow staging/test, v42 boot builder or CI launched. Next resume:
+test/audit actual stage1 module first, resolve failures, package all sources
+and gated diagnostics into reviewable patch/build; preserve v41 regression.
+Before any push/Actions respect user resume, and stop after Actions launch
+per preference; explicit approval required for each phone flash/start.
+
 ### V41 HARDWARE SUCCESS: COMBINED BLOCK1 COMPLETE (2026-11-22)
 
 User returned TWRP. Read-only research/read_v41_log.py saved private
