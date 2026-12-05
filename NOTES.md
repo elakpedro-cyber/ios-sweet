@@ -4,7 +4,35 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V45D SHORT CI STARTED: run47533256335 in_progress for90ae3c21f8dbe6d4c6b95da2cbda42eb67c6b019
+V45D WORKAROUND RUNNER INSTALLED / REBOOT COMMANDED (2026-12-05): user
+reported build finished. run47533256335 SUCCESS exact90ae3c21f8dbe6d4c6b95da2cbda42eb67c6b019;
+native macOS ASan/UBSan process tests PASS including suspended spawn/SIGCONT,
+then native iOS compile+4KiB signing/platform/bounds checks PASS.
+Artifact15937344921 ZIP4109bytes SHA58cec0df18942029263f3560c9a729342e6fc3971055ccbe01a70a7c32c9c01b;
+new runner SHA3bf632eb2039dcecedb766ee10f1c3f1f103b214a464add8e1183ef7bee37673.
+Saved research/v45d-runner; ZIP digest/member whitelist/manifest verified and
+local signed Mach-O checker passed. Phone TWRP connected. Fresh audit
+research/v45d-journal-audit:17lists/558blocks/1200latest sectors/49 ranges
+ALL already match home disk. New localCOW /home/hadirpc/lemon-gpu-v45d-runner.qcow2
+checkpointed exact audited header before fsck/mount. Pre/post fsck OK, old
+runner SHA matchesv45c, new runner uploaded root:wheel0755 and hash verified.
+No other files/kernel/Mesa changes. Final local journal header empty verified.
+Bundle research/gpu-v45d-runner-update:7ranges/28672bytes, afterSHA5eae7d9571f03996bbfc02822ab1035026de2bdf8a41edb092c60e87f5fcb96c;
+exactbefore rollback retained. install_gpu_v45d_runner.py --flash verified
+all preimages/protected hashes/bundle header, wrote/readback all7 then checked
+all7 again; boot/recovery/dtbo unchanged. Journal start=end=0xc0200 confirmed.
+adb reboot returned0. Native Mac tests prove API path works there; actual
+phone fix NOT yet confirmed. No new Actions run this installation turn.
+Boot FULL remains755276599e6ccb4042a84a0234b1075995ea0d97fa834832450d13895e41a37c.
+NEXT after TWRP return: saveNEW v45d kernel+runner logs. Look for spawnreturned
+rc/PID (rawlogging), spawnedPID, resumedPID, waitstatus and nextstageexec.
+If no returnedPID now, child should remain suspended so absence of child
+BEGIN distinguishes syscall-side stall; if resumed+childPASS but no exit,
+inspect process teardown. Do not equate smokePASS with Mesa/EAGL/renderPASS.
+Wait up to10min from reboot for test sequence, but no guarantee for a blocked
+syscall. Preserve TWRP/rootfs; freshjournal+freshCOW before any future write.
+
+HISTORICAL V45D SHORT CI STARTED: run47533256335 in_progress for90ae3c21f8dbe6d4c6b95da2cbda42eb67c6b019
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47533256335
 Stopped immediately after confirming run per user Actions preference.
 
