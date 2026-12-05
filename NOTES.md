@@ -4,6 +4,25 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V50 TARGETED KERNEL LIFECYCLE TRACE PREPARED (2026-12-06): user said "ищи".
+SOURCECORRECTION: PROC_NOWAITTRANS doesNOTskiptransitioningprocs; it onlyskips
+proc_transwait. proc_find stillhasseparateexecwait. Earliernotesaboutautomatic
+NOWAITTRANSskipwereincorrect. proc_iterate excludesSIDL/shadowprocs; callback
+absence alone stillnotexactexitcause. Freshreadonlyv49-after-journal-audit:
+17transactions/1280latestsectors ALLmatchhome, no unapplieddiskjournalrecords.
+Cannot locateexactruntimecausefromv49saveduserPCbeforestagebegin.
+Newpatch0049 staged0130 addsbootarg lemongputrace=1 exactnamegate forcontroller,
+smoke,triangle,EAGL,CItestonly. Default/off/nonlemonnoop. Kernelspawntrace
+enter/forkbegin-end/childready/activatebegin-end/signaturebegin-end/return records
+callerPID/childPID/error. exit_with_reason printsname/PID/rawwaitstatus/jetsamflags/
+reasonnamespace/code, includingnormalexit. Useskernelprintf/persistentconsole,
+no userspaceHFSlog and no scheduler/GPU/policychange. Explicitflagmustbeadded
+tonewbootlater. Tracehelpsdistinguishpreentrydelay, execfailure, exitandsignal;
+notclaimedrootcauseorfixedGPU. Newtools/test-lemon-gpu-lifecycle.py testsactual
+helpergate/names/macrodisabledsideeffects/hookplacement withC11WallWextraWerror
+ASanUBSan; nativekernelcompilepending. CurrentphoneTWRPv49runner/v46kernel,
+NOphonewrites/reboot. Kernelchange requiresONEfullCI, thenstop perpreference.
+
 V49 PHONE LOGS READ (2026-12-06): user returnedTWRP afterwait. Readonlykernel
 research/lemon-v49-log.bin/.txt 170256bytes flush31, userspacev49-phone-logs.
 NEW UUID D7D97FD2-CC99-4DA7-8AC8-3C0E51D23A0A. Controllerlogonlystart/UUID/

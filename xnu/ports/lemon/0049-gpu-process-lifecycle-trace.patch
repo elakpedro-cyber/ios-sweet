@@ -1,0 +1,121 @@
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -173,6 +173,7 @@
+ #include <machine/pal_routines.h>
+ 
+ #include <pexpert/pexpert.h>
++#include <sys/lemon_gpu_trace.h>
+ 
+ #if CONFIG_MEMORYSTATUS
+ #include <sys/kern_memorystatus.h>
+@@ -3377,6 +3378,11 @@
+ posix_spawn(proc_t ap, struct posix_spawn_args *uap, int32_t *retval)
+ {
+ 	proc_t p = ap;
++#if defined(ARM64_BOARD_CONFIG_SWEET) && defined(LEMON_4K)
++    bool lemon_trace=lemon_gpu_trace_wanted(ap);
++    int lemon_caller=proc_pid(ap),lemon_child=-1;
++#endif
++    LEMON_SPAWN_TRACE("enter",0);
+ 	user_addr_t pid = uap->pid;
+ 	int ival[2];            /* dummy retval for setpgid() */
+ 	char *subsystem_root_path = NULL;
+@@ -3770,7 +3776,9 @@
+ 		 * note that this will implicitly inherit the
+ 		 * caller's persona (if it exists)
+ 		 */
++		LEMON_SPAWN_TRACE("fork-begin",0);
+ 		error = fork1(p, &imgp->ip_new_thread, PROC_CREATE_SPAWN, coal);
++		LEMON_SPAWN_TRACE("fork-end",error);
+ 		/* returns a thread and task reference */
+ 
+ 		if (error == 0) {
+@@ -3833,6 +3841,10 @@
+ 	}
+ 
+ 	p = (proc_t)get_bsdthreadtask_info(imgp->ip_new_thread);
++#if defined(ARM64_BOARD_CONFIG_SWEET) && defined(LEMON_4K)
++    if (lemon_trace) lemon_child=proc_pid(p);
++#endif
++    LEMON_SPAWN_TRACE("child-ready",0);
+ 
+ 	if (spawn_no_exec) {
+ 		/*
+@@ -4054,7 +4066,9 @@
+ 	 * Warning: If activation failed after point of no return, it returns error
+ 	 * as 0 and pretends the call succeeded.
+ 	 */
++	LEMON_SPAWN_TRACE("activate-begin",0);
+ 	error = exec_activate_image(imgp);
++	LEMON_SPAWN_TRACE("activate-end",error);
+ #if defined(HAS_APPLE_PAC)
+ 	ml_task_set_jop_pid_from_shared_region(new_task);
+ 	ml_task_set_disable_user_jop(new_task, imgp->ip_flags & IMGPF_NOJOP ? TRUE : FALSE);
+@@ -4455,7 +4469,9 @@
+ 	 * fire.
+ 	 */
+ 	if (error == 0) {
++		LEMON_SPAWN_TRACE("signature-begin",0);
+ 		error = process_signature(p, imgp);
++		LEMON_SPAWN_TRACE("signature-end",error);
+ 
+ 		/*
+ 		 * Pay for our earlier safety; deliver the delayed signals from
+@@ -4666,6 +4682,7 @@
+ 		ipc_importance_release(inherit);
+ 	}
+ 
++	LEMON_SPAWN_TRACE("return",error);
+ 	assert(exec_failure_reason == NULL);
+ 	return error;
+ }
+--- a/bsd/kern/kern_exit.c
++++ b/bsd/kern/kern_exit.c
+@@ -137,6 +137,7 @@
+ #include <os/system_event_log.h>
+ 
+ #include <pexpert/pexpert.h>
++#include <sys/lemon_gpu_trace.h>
+ 
+ #include <kdp/kdp_dyld.h>
+ 
+@@ -1473,6 +1474,14 @@
+ 	struct uthread *ut;
+ 	int error = 0;
+ 	bool proc_exiting = false;
++#if defined(ARM64_BOARD_CONFIG_SWEET) && defined(LEMON_4K)
++    if (lemon_gpu_trace_wanted(p)) {
++        printf("LEMON EXIT: name=%s pid=%d status=%#x jetsam=%#x reason=%u:%#llx\n",
++            p->p_comm,proc_pid(p),rv,jetsam_flags,
++            exit_reason ? (unsigned)exit_reason->osr_namespace : 0,
++            exit_reason ? (unsigned long long)exit_reason->osr_code : 0ULL);
++    }
++#endif
+ 
+ #if DEVELOPMENT || DEBUG
+ 	/*
+--- /dev/null
++++ b/bsd/sys/lemon_gpu_trace.h
+@@ -0,0 +1,22 @@
++/* Opt-in lifecycle trace for the local graphics tests; no policy changes. */
++#ifndef _SYS_LEMON_GPU_TRACE_H_
++#define _SYS_LEMON_GPU_TRACE_H_
++#if defined(ARM64_BOARD_CONFIG_SWEET) && defined(LEMON_4K)
++static bool
++lemon_gpu_trace_wanted(proc_t p)
++{
++    int enabled=0;
++    if (!p || !PE_parse_boot_argn("lemongputrace", &enabled, sizeof(enabled)) || enabled!=1)
++        return false;
++    return !strcmp(p->p_comm,"lemon-gpu-check") || !strcmp(p->p_comm,"lemon-gpu-smoke") ||
++        !strcmp(p->p_comm,"gles-triangle") || !strcmp(p->p_comm,"eagl-test") ||
++        !strcmp(p->p_comm,"lemon-ci-test");
++}
++#define LEMON_SPAWN_TRACE(stage,err) do { \
++    if (lemon_trace) printf("LEMON SPAWN: caller=%d child=%d stage=%s err=%d\n", \
++        lemon_caller,lemon_child,stage,err); \
++} while (0)
++#else
++#define LEMON_SPAWN_TRACE(stage,err) do {} while (0)
++#endif
++#endif
