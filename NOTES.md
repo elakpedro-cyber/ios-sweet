@@ -4,7 +4,42 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V45D WORKAROUND RUNNER INSTALLED / REBOOT COMMANDED (2026-12-05): user
+V45D SPAWN RETURN CONFIRMED / V45E SAMPLER BOOT STARTED (2026-12-05):
+user returnedTWRP after test. Saved research/lemon-v45d-log.bin/.txt (144039
+ring bytes,flush29) +research/v45d-phone-logs. UUID36B0236F-22C0-4D6C-A38B-166BBADDA6F1.
+NEW RAWLOG: spawnreturned rc0 PID107, spawnedPID107, resumedPID107, childBEGIN,
+childPASS80 realuserspace writes/maps/fences/shared IOSurface. No waitpid
+result/poll15 or timeout. Return from spawn now PROVEN, not a remaining spawn
+call stall. Parent may be stuck in first waitpid(WNOHANG) OR sleep(1); child
+exit teardown may also wait. Do NOT guess which without stack trace. Mesa/
+EAGL not run; ready marker absent, rendererOFF. OldCoreImage nullGL UI crash
+still separate. Existing kernel already has process sampler! Source
+bsd/dev/sweet_sample.c first sample90s after UFS startup, then120s; prints
+saved user PC/LR/backtrace of all threads. No CI/kernel source rebuild needed.
+Prepared and installed boot-only diagnostic v45e, SAME v45 kernel SHA
+41e4e49e56080048367ee764ef190195efe31f238800e1230da1238a9b280002.
+research/build_gpu_v45e_sample_boot.py changes ONLY sweetsample=- to
+sweetsample=lemon-gpu-check,lemon-gpu-smoke. Asserted old/new payload identical
+outside fixed0x48:0x2a8 commandline, and exact single-argument replacement;
+kernel/ADT/stockfirmware/layout/panel/touch/5CPUs/30Hz unchanged. Boot path
+shim/out/lemon-gpu-stage1-v45e-sample/boot-lemon-gpu-stage1-v45e-sample.img,
+17088512bytes SHAe98838288f14f0ba03221c4cfdbb8203a2736bce57b5b8419fb136460a1ee8b8.
+research/flash_gpu_v45e_sample.py checked previousFULLv45boot SHA755276599e6ccb4042a84a0234b1075995ea0d97fa834832450d13895e41a37c,
+boot target/size and recovery/dtbo hashes, flashed/readback4172blocks, protected
+unchanged. NEW FULL BOOT SHAf476e7ddd7af2a8514f76670882cafaebe54d7a3d00c3045452dafd081279926.
+No userdata/rootfs writes this turn; no offline HFS edits, so ordinary kernel
+journal replay is retained (empty-journal guard needed for offline HFS updates,
+not boot-only parameter change). adb reboot returned0. No Actions launched.
+NEXT user waits~2min for first90s sample+logflush then returnsTWRP. Read NEW
+v45e kernel persist log and look SMP --- /SMP lemon-gpu-check and smoke; resolve
+PC/LR/BT using exact20H392 cache symbols AND newrunner binary where relevant.
+This should distinguish __wait4 vs __semwait_signal/nanosleep vs other teardown
+without another speculative CI build. Do not promise UI acceleration. Current
+runner remainsv45d SHA3bf632eb2039dcecedb766ee10f1c3f1f103b214a464add8e1183ef7bee37673.
+Preserve all oldlogs and useNEWfullboot hash in futureflashguards. FreshCOW
+mandatory after this boot if rootfs updates later required.
+
+HISTORICAL V45D WORKAROUND RUNNER INSTALLED / REBOOT COMMANDED (2026-12-05): user
 reported build finished. run47533256335 SUCCESS exact90ae3c21f8dbe6d4c6b95da2cbda42eb67c6b019;
 native macOS ASan/UBSan process tests PASS including suspended spawn/SIGCONT,
 then native iOS compile+4KiB signing/platform/bounds checks PASS.
