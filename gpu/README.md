@@ -26,7 +26,15 @@ no Pixel 3 kernel, clock, regulator, SMMU or GMU initialization was copied.
 
 ## Checks performed
 
-### v42 protected draw checkpoint (patch0044, hardware untested)
+### v43 protected draw checkpoint (patch0044/0045, hardware verified)
+
+Actual v43 authenticated stock ZAP through PAS13 and completed the normal-mode
+command and both offscreen blits. All4096 pixels and four fences matched:
+`bad_pixels=0`, `result=7`; CP idle, no CP/SMMU faults. The diagnostic service
+was published. Patch0045 fixes an existing32-bit shift in cache synchronization
+that truncated physical addresses and caused v42's panic. v43 passed this
+operation on hardware. The log also contains repeated SpringBoard null-PC
+crashes; their cause remains unknown. No interface acceleration is demonstrated.
 
 Opt-in `lemongpu=8` extends the proven v41 CP path with stock A610 ZAP
 authentication through PAS13 and `CP_SET_SECURE_MODE(0)`. It attempts two
@@ -40,14 +48,15 @@ shutdown. No direct secure-register fallback is used.
 Host ASan/UBSan tests exercise the actual SCM/ELF code and an independent
 PM4/2D model, including29 failure/boundary scenarios. Actual SMC assembly
 cross-compiles for ARMv8.0; CP/gating regression tests pass. These checks do
-not establish real authentication, rendering or performance on the phone.
+not establish hardware behavior; the v43 log separately proves authentication
+and offscreen rendering, while UI performance remains untested.
 
 Only successful hardware pixel verification publishes the new `LemonGPU`
 diagnostic service. Its type`0xf610`/selector0 returns16u32 status words;
 `MesaSubmissionReady=false`. It rejects the donor's type0 submission ABI.
 BO mapping/submission, fences for clients and IOSurface integration remain
 unfinished; the imported EAGL/Mesa userspace stays inactive. Full XNU/IOKit
-compilation and hardware results are pending.
+compilation passed; full client submission and UI acceleration remain pending.
 
 ### v41 SQE execute permission and cleanup (patch0043, hardware verified)
 

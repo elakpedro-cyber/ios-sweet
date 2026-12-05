@@ -4,6 +4,27 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V43 HARDWARE DRAW SUCCESS: user returned TWRP, read-only read_v43_log.py
+saved research/lemon-v43-log.bin/.txt (136947bytes/flush17). NEW mode8 log,
+no panic(. CP checkpoints1f/executed1, no CP/SMMU faults. Metadata PA102de1000
+passed cache-attribute change: prior physical-width panic fixed on hardware.
+PAS13 query answer1; INIT201 rc0/answer0/retries2, MEM202 rc0/answer0,
+AUTH205 rc0/answer0/retries1. Reserved55a15000/2000 stock ZAP. Secure-mode
+RPTR/WPTR14; offscreen-2D de/de, idle1, CP errors0/FSR400(no fault)/GFSR0.
+ALL4096pixels matched: bad_pixels0, firstffff8000/centerff00ff00; fences
+a6100001/a6100002/a6100003/a6100004. result7. LemonGPU diagnostic published.
+Real authenticated normal-mode A610 offscreen rendering is now proven;
+NOT Mesa submission, IOSurface/display sharing or UI acceleration. Full GPU
+stage remains incomplete: BO/map/submit/fences API and userspace integration.
+No new Actions/phone writes/reboot this turn.
+
+Separate userspace issue: SpringBoard SIGSEGV PC0/FAR0 three times (PIDs
+26/276/292), identical LR1ded7c58c/backtrace, restarts. driverkitd SIGKILL
+namespace1/code7. Do not equate this with kernel panic or claim GPU cause.
+Next diagnose SpringBoard stack against correct dyld symbols; implement full
+submission ABI before activation. Phone TWRP/v43 full boot
+b9811dc2997fab8b48688fb9cde5084c416d259fa44ab1a701fcb3ef423c0527.
+
 V43 FLASHED AND REBOOT REQUESTED: user answered "да" to explicit flash AND
 start question. research/flash_v43.py passed previous full v42 boot SHA,
 target/size, exact image SHA/size, recovery/dtbo guards; wrote17088512bytes/
