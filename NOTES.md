@@ -4,6 +4,23 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V48 RUNNER INSTALLED / REBOOT COMMANDED (2026-12-05): user said "готово".
+Run47567490509 SUCCESS exactb0d9e80c93787090918e0bc5b21967e2eed0c805.
+NativeDarwin ordinaryspawn/25fastchildexecutions/status/signal/missing/timeout
+PASS; download research/v48-userspace all3manifesthashes verified. UIbinaries
+byteidenticalv47, installed ONLYrunner SHA
+7db1ebc9f539e9cfc6c3d59c71f400243892beb1f50cc6a3cd5f5e117bf72f5a.
+Fresh journal17transactions/984latesthome sectors ALLalreadyondisk. Freshlocal
+qcow2 checkpoint, fsckpre/postOK, cachedlaunchdunchanged. Bundle
+research/gpu-v48-phone-update 7ranges/32768bytes,
+afterSHA 901c23f1f6a9707456f7365af8d938ddf181da708c9dd15d473380b35bb09fd6.
+Installer checked ALLpreimages/protected hashes, wrote/readbackall7ranges,
+recheckedall; journalstart=end0x64a00. Boot8bcd6c48..., recovery/dtbo unchanged.
+adb reboot returned0. NOnewkernel/Actions. Await actualphoneoutcome; noGPU
+shader/EAGL/CAacceleration proofyet. NextreturnTWRP after~3minfromreboot for
+newkernel/controllerlogs: spawnreturned/childexec/smoke/triangle/EAGL/ready.
+Screenmaynormallydim/off; buttonsunimplemented. Do not equateblankwithpanic.
+
 V48 SHORT CI STARTED: run47567490509 in_progress exact
 b0d9e80c93787090918e0bc5b21967e2eed0c805, fork/lemon-gpu-runner.
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47567490509
