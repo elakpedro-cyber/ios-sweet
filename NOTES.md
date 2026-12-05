@@ -4,6 +4,15 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+Run47504384746 attempt1 FAILED BEFORE compilation: official BearSSL git
+server returned HTTP502 in0020-stage-bearssl.sh. Buildtree packaging failed
+secondarily because generated headers/build directory did not exist yet.
+Full log research/v42-third-ci-failed.txt. No new compiler result; no kernel
+or boot. Reran failed job with gh run rerun --failed; API confirmed queued
+on same run47504384746/SHA bb66d6b52fdbee1f036992f273f8ddf529f93fe9.
+No code changes/push/new workflow dispatch; phone untouched. STOP and wait
+for user completion report again.
+
 Run47502064554 FAILED at Build: stage1.c lacked declarations of
 pmap_set_cache_attributes and pmap_cache_attributes in BSD's exported pmap.h.
 Checked original osfmk/vm/pmap.h and ARM implementations: void(ppnum_t,
