@@ -10,7 +10,10 @@ both includes to "lemon_gpu_stage1.h" and adjusted host include stripping.
 Full failed log saved privately research/v42-ci-failed.txt; no other compiler
 errors found. No usable v42 kernel/boot and no phone I/O. Repeated actual
 stage1/CP ASan/UBSan and ARMv8.0 compiles PASS, patch/source identity and ADT
-packaging check PASS. Push this correction once, record the run, then stop.
+packaging check PASS. Fix pushed as e22ce9ab9f4c1fe5898fbcb5d014b5e9326c1ef2;
+new run47502064554 confirmed queued for that SHA:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47502064554
+STOP after launch; wait for user completion report. Phone remains untouched.
 
 User resumed with "продолжи". Patch0044 stages as DXB0125 and adds opt-in
 lemongpu=8; mode7/v41 remains the hardware baseline. No phone access, flash,
