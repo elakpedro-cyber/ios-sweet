@@ -10,7 +10,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--xnu',type=Path,required=True)
 tree=parser.parse_args().xnu
 source=(tree/'bsd/dev/lemon_gpu_stage1.c').read_text()
-source=re.sub(r'^#include <[^>]+>\n','',source,flags=re.M)
+source=re.sub(r'^#include (?:<[^>]+>|"lemon_gpu_stage1.h")\n','',source,flags=re.M)
 header=r'''
 #include <stdbool.h>
 #include <stdint.h>

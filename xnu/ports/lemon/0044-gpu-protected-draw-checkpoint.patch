@@ -4,7 +4,7 @@
  #include <vm/vm_kern.h>
  #include <pexpert/pexpert.h>
  #include <pexpert/device_tree.h>
-+#include <bsd/dev/lemon_gpu_stage1.h>
++#include "lemon_gpu_stage1.h"
  extern vm_offset_t ml_io_map(vm_offset_t, vm_size_t);
  extern ppnum_t pmap_find_phys(pmap_t, addr64_t);
  extern bool lemon_gpu_memory_context(vm_offset_t *, uint64_t *);
@@ -199,7 +199,7 @@
 +#include <arm/caches_internal.h>
 +#include <arm/memory_types.h>
 +#include <pexpert/device_tree.h>
-+#include <bsd/dev/lemon_gpu_stage1.h>
++#include "lemon_gpu_stage1.h"
 +extern vm_offset_t ml_io_map(vm_offset_t, vm_size_t);
 +extern ppnum_t pmap_find_phys(pmap_t, addr64_t);
 +

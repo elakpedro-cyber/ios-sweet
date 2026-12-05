@@ -13,7 +13,7 @@ source = (tree/'bsd/dev/lemon_gpu_cp.c').read_text()
 assert 'bsd/dev/lemon_gpu_cp.c' in (tree/'bsd/conf/files').read_text()
 for include in ('pexpert/device_tree.h','arm/caches_internal.h','kern/clock.h','vm/vm_kern.h'):
     assert '#include <'+include+'>' in source
-source = re.sub(r'^#include <[^>]+>\n','',source,flags=re.M)
+source = re.sub(r'^#include (?:<[^>]+>|"lemon_gpu_stage1.h")\n','',source,flags=re.M)
 header = r'''
 #include <stdbool.h>
 #include <stdint.h>

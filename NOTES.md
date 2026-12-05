@@ -4,6 +4,14 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+Run47500387029 FAILED at Build: stage1.c and CP.c could not resolve
+<bsd/dev/lemon_gpu_stage1.h>. The header is local to both sources, so changed
+both includes to "lemon_gpu_stage1.h" and adjusted host include stripping.
+Full failed log saved privately research/v42-ci-failed.txt; no other compiler
+errors found. No usable v42 kernel/boot and no phone I/O. Repeated actual
+stage1/CP ASan/UBSan and ARMv8.0 compiles PASS, patch/source identity and ADT
+packaging check PASS. Push this correction once, record the run, then stop.
+
 User resumed with "продолжи". Patch0044 stages as DXB0125 and adds opt-in
 lemongpu=8; mode7/v41 remains the hardware baseline. No phone access, flash,
 reboot or userdata writes during this turn. Phone last known TWRP/v41.
