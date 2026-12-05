@@ -4,6 +4,16 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V50 DIAGNOSTIC FULL CI STARTED: run47570074061 in_progress exact
+0f50fc6a11083175432dbefe2a5be41c29f1821f fork/lemon-bringup.
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47570074061
+Stoppedafterlaunchperpreference. Localgate/hostASanUBSan/nonlemonnoop/sampler
+checksPASS; actualkernelcompilepending. Phone remainsTWRP, no writes/reboot.
+NextverifyCI+kernelartifact; userspacev49alreadyinstalled. Preparekernelboot
+withlemongputrace=1 retainingallv46args/cpus5/mode8/touch. Verifyfreshbootimage,
+protectedpartitionsandpreviousfullbootguard beforewrite; no rootfsoverlayneeded
+unlessuserspaceartifactsactuallychanged. Runtimeproofstillpending.
+
 V50 TARGETED KERNEL LIFECYCLE TRACE PREPARED (2026-12-06): user said "ищи".
 SOURCECORRECTION: PROC_NOWAITTRANS doesNOTskiptransitioningprocs; it onlyskips
 proc_transwait. proc_find stillhasseparateexecwait. Earliernotesaboutautomatic
