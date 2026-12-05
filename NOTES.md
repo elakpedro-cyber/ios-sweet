@@ -27,6 +27,10 @@ Phone remains TWRP/v42; no writes/reboot this turn. Push once/start new build
 then stop. Next CI success prepare v43 boot (same mode8, use new exact kernel),
 fresh user approval before flash/start. Expected previous full v42 boot SHA
 c435a4f719e854d03b73d208035ab7ef7f6e694bf7a39398e7addee75452dcfa.
+Fix pushed e4bc0dfc441ab8d1d5aa2c5633ab9fcd2a6c12c4; run47509247451
+confirmed queued for exact SHA:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47509247451
+STOP after launch; wait for user completion report.
 
 V42 REBOOT REQUESTED: user explicitly instructed "ну чё ждешь перезапускай".
 adb reboot returned0 after verified flash. Await boot observation; no claim
