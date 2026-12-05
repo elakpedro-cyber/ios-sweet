@@ -1,6 +1,6 @@
 /* Real userspace IOConnect/map/copyin/IB/fence smoke test. */
 #include <IOKit/IOKitLib.h>
-#include <IOSurface/IOSurface.h>
+#include <IOSurface/IOSurfaceRef.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdint.h>
 #include <stdio.h>

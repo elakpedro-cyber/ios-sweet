@@ -4,6 +4,16 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V45 FIRST CI PARTIAL: run47517197861 kernel build SUCCESS (all tests passed),
+gpu-userspace FAILED only while compiling new lemon-gpu-smoke.c: umbrella
+IOSurface/IOSurface.h absent from iPhoneOS18.5 SDK. Real Mesa26.3.1 bluegl
+(20200944bytes), gles-triangle, both EAGL libraries and eagl-test compiled,
+linked and passed their existing checks. New helper/package final4KiB hash
+checks not reached. Changed smoke include to IOSurface/IOSurfaceRef.h,
+the SAME header used by already successfully compiled eagl-test.m.
+Full failed log research/v45-userspace-ci-failed.txt. No phone I/O/install,
+no boot prepared. Commit/push include fix once, record CI then STOP.
+
 V45 COMBINED MESA/IOSURFACE PREPARED: user explicitly requested combining
 Mesa + IOSurface into one build and said "давай". No phone I/O/writes/reboot,
 no SpringBoard investigation. Patch0047/DXB0128 builds on hardware-proven v44.
