@@ -1,0 +1,34 @@
+name: validate-lemon-sampler
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Run containing the compiled XNU build tree
+        default: "47537686106"
+  push:
+    branches: [lemon-sampler-check]
+    paths:
+      - tools/test-lemon-sampler.py
+      - .github/workflows/validate-lemon-sampler.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  validate:
+    runs-on: macos-15-intel
+    timeout-minutes: 5
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: xnu-buildtree
+          path: buildtree
+          run-id: ${{ inputs.source_run_id || '47537686106' }}
+          github-token: ${{ github.token }}
+      - name: Validate sampler from the existing compiled source
+        run: |
+          mkdir sampler-source
+          tar -xzf buildtree/buildtree.tgz -C sampler-source xnu/bsd/dev/sweet_sample.c
+          python3 tools/test-lemon-sampler.py --xnu sampler-source/xnu

@@ -14,7 +14,9 @@ header=r'''
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef __unused
 #define __unused __attribute__((unused))
+#endif
 #define PZERO 0
 #define PROC_ALLPROCLIST 1
 #define PROC_NOWAITTRANS 4
@@ -27,7 +29,8 @@ typedef void *task_t;
 static int hz=100,cycles,samples,ticks,references;
 static const char *names="lemon-gpu-check,lemon-gpu-smoke";
 static struct proc processes[]={{"lemon-gpu-check",1},{"lemon-gpu-smoke",2},{"unrelated",3}};
-static size_t strlcpy(char *out,const char *in,size_t size){size_t n=strlen(in);snprintf(out,size,"%s",in);return n;}
+#define strlcpy sampler_strlcpy
+static size_t sampler_strlcpy(char *out,const char *in,size_t size){size_t n=strlen(in);snprintf(out,size,"%s",in);return n;}
 static int PE_parse_boot_argn(const char *n,void *out,unsigned size){assert(!strcmp(n,"sweetsample"));if(!names)return 0;strlcpy(out,names,size);return 1;}
 static int proc_pid(proc_t p){return p->pid;}
 static task_t proc_task(proc_t p){return p;}

@@ -4,7 +4,42 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V46 COMBINED CI QUEUED / STOPPED AFTER LAUNCH (2026-12-05): pushed
+V46 CI FAILURE IS TEST-HARNESS MACOS COMPATIBILITY (2026-12-05): user
+reported "фейл". run47537686106 exactc8116a073904c6a84433f875ee1102769fe61a29:
+GPU-USERSPACE job145728680385 SUCCESS. Kernel actual Build SUCCESS and ALL
+checks throughGPUuser-core/IOKit/model +dyldgates PASS. ONLY finalsampler host
+harness failedcompile onmacOS: __unused macro already defined bysys/cdefs,
+and its staticstrlcpy collidedwithsystemstring.h prototype. Kernel runtime
+source not failing; no new GPU/firmware/kernel bug identified from thisCI.
+Fixed ONLYtools/test-lemon-sampler.py: guard __unused and give stringcopy
+stubunique sampler_strlcpy name (macro used by extractedsource). LocalWSL
+sampler ASan/UBSan tests PASS afterfix. NativeMac validation stillpending.
+
+Saved research/v46-userspace-ci-success.txt; log PROVES new nativeDarwin
+suspendedspawn/kqueue/exitstatus tests PASS, and actualCoreImage CPU redpixel
+test PASS fordefault+explicitGPUoptions with override installed. All9iOS
+MachOs plainarm64/min16/4KiBsignatures/hash/bounds PASS. This is nativeMac
+proof, NOT phone GPUshader/UI proof. Matching v46 artifactsALREADYUPLOADED:
+xnu-kernel15940168731 ZIP67047992 SHA447ceab774821bccffc560913a84c34b57d0854a3c33df89f52adf4a1f4cefc1;
+lemon-gpu-userspace15940037834 ZIP5341651 SHAf328531e481b605d83064d0e0d75b59012a4d3592cd4ece5b2c08c082f77432c;
+xnu-buildtree15940004217 ZIP23279328 SHA2f7dd0edce393af8135b465b02168e9c19b9549db167bbf6bf7f14a296afe14c.
+NO download/installyet. Do not rebuild kernel/Mesa just for hosttestnamefix.
+
+Added ONE quicknativevalidation workflowvalidate-lemon-sampler.yml, pushed
+ONLY onnewbranchlemon-sampler-check so neitherfullxnu norstandalonerunner
+workflowbranchmatches. Downloads xnu-buildtree from47537686106, extracts ONLY
+xnu/bsd/dev/sweet_sample.c, runsfixedtestagainstACTUALalreadycompiledsource
+onmacos15intel/Xcode16.4 withASan/UBSan. Requiresgreenresultbeforeinstallation.
+No runtime code, patch, overlay, kernel source or GPU settings changed byfix;
+using originalcompiledc811artifactsafterthisvalidationdoesNOTskipactualtest.
+Afterlaunchstopperstandinguserpreference. Phone staysTWRPv45e, no writes or
+rebootthisturn. Nextaftergreenreport useBOTHparentv46artifacts withnewtest
+validationrecord, freshjournal/COWinstallall10filesBEFOREnewv46boot. Parent
+runwillremainredhistorically; newvalidationcoversONLYfailurewhileallother
+requiredchecksandnativebuildsfromparentalreadyPASS. Currentbootguardstill
+f476e7ddd7af2a8514f76670882cafaebe54d7a3d00c3045452dafd081279926.
+
+HISTORICAL V46 COMBINED CI QUEUED / STOPPED AFTER LAUNCH (2026-12-05): pushed
 c8116a073904c6a84433f875ee1102769fe61a29 to fork/lemon-bringup. ONE combined
 xnu-lemon-4k run confirmedqueued (kernel and gpu-userspace jobs):
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47537686106
