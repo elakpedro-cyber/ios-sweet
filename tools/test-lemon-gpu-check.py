@@ -24,11 +24,15 @@ headers = '''#define _DARWIN_C_SOURCE 1
 #include <poll.h>
 #endif
 extern char **environ;
+static unsigned log_flushes;
+static int counted_fsync(int fd) {log_flushes++;return fsync(fd);}
+#define fsync counted_fsync
 '''
 main = r'''
 int main(void) {
     errno=EAGAIN;logmsg("LEMON GPU CHECK: logger errno preservation test\n");
-    if(errno!=EAGAIN)return 1;
+    if(errno!=EAGAIN || log_flushes!=0)return 1;
+    flushlog();if(errno!=EAGAIN || log_flushes!=1)return 1;
     char *ok[]={"/bin/sh","-c","echo CHILD_REACHED; exit 0",NULL};
     char *bad[]={"/bin/sh","-c","exit 7",NULL};
     char *sig[]={"/bin/sh","-c","kill -TERM $$",NULL};
@@ -37,6 +41,8 @@ int main(void) {
     if(run(ok,3)!=0 || run(bad,3)!=1 || run(sig,3)!=1 ||
        run(missing,3)!=1 || run(timeout,1)!=1)return 1;
     for(unsigned i=0;i<24;i++)if(run(ok,3)!=0)return 1;
+    if(log_flushes!=59)return 1; /* One explicit flush + two per each of29 stages. */
+    logmsg("PASS: disk flushes only at stage boundaries\n");
     while(waitpid(-1,NULL,WNOHANG)>0){}
     logmsg("PASS: success/nonzero/signal/spawn failure/timeout paths\n");
     return 0;

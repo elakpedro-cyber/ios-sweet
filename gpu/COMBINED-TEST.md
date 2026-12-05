@@ -52,10 +52,13 @@ result never substitutes for any of the three GPU checks.
 The shim accepts that marker only for the current boot. Missing/stale marker,
 failed tests, `/var/mobile/blueeagl.off`, `blueeagl=0` or its crash counter keep
 the software renderer. Pixel-skip/fake-test environment overrides are cleared
-by the runner. Its log is `/private/var/mobile/lemon-gpu-check.log`, synchronously flushed
-after each record and opened
-before boot-argument/session queries so early errors cannot leave an old log
-looking current. Stage budgets are120/180/180 seconds, plus30 seconds for the
+by the runner. Its log is `/private/var/mobile/lemon-gpu-check.log`, opened before boot-argument/session queries.
+Disk flushes occur at stage boundaries and normal controller exit, including
+errors, rather than after every line. The supervisor emits one spawn record
+and the final status, without periodic/event records. This reduces synchronous
+HFS I/O between spawn and wait while retaining durable stage results. An abrupt
+reboot during a stage can lose recent lines; the saved stage-start record alone
+does not prove a permanent hang. Stage budgets are120/180/180 seconds, plus30 seconds for the
 optional styling check; these are failure limits, not expected execution times.
 Darwin uses ordinary spawn, a process-exit `kqueue` event, monotonic deadlines
 and actual exit-status checks. The diagnostic START_SUSPENDED/SIGCONT path

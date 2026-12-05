@@ -4,6 +4,21 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V49 LOGGING I/O REDUCTION PREPARED (2026-12-05): user requested nextfix.
+Actualv48spawnreturned+smokePASS80 verified; parent sampleswrite/fsync, not
+kqueue. Candidate reducescriticalpathlogI/O: logmsg preserveserrno andwrites
+withoutfsync. run_stage handles actualspawn/watch/monotonicdeadline/waitstatus;
+run wrapper flushes onlybefore/afterstage includingerrors. Main registers
+atexitflushlog fornormalterminalpaths/errors. Onecombinedspawnrecord and
+finalstatus; removedperiodic/event/redundantprewaitrecords. NoGPUgatechange,
+ready marker stillsameboot+all3testsactualsuccess. Forcedresetmidstage maylose
+recentloglines; stagebegin alone cannotprovehungcall. Nativechildstdout still
+inherited forrealpixels/testoutput. NoGPU/kernel/UIfallbackchanges.
+Hostactualsource C11WallWextraWerrorASanUBSan tests cover25successchildren,
+nonzero/signal/missing/timeout anderrno; countedfsync regression enforcesexactly
+2barriersperstage, noneperline. NativeDarwintests/iOScompile awaitshortCI.
+No phonewrites/reboot. Push ONEshortCI thenstopperstandingpreference.
+
 V48 PHONE RESULTS READ (2026-12-05): user returnedTWRP. Readonly kernel dump
 research/lemon-v48-log.bin/.txt 175571bytes flush22; userspace
 research/v48-phone-logs. NEW UUID F046E94F-3D37-49B1-8650-CAB5038D39C7.

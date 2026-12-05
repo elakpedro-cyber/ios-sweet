@@ -34,23 +34,25 @@ static void logmsg(const char *format,...)
         if(written<=0)break;
         at+=(size_t)written;
     }
+    errno=saved_errno;
+}
+static void flushlog(void)
+{
+    int saved_errno=errno;
     (void)fsync(STDOUT_FILENO);
     errno=saved_errno;
 }
-static int run(char *const args[],unsigned seconds)
+static int run_stage(char *const args[],unsigned seconds)
 {
     pid_t pid=-1;int status=0;
     struct timespec started,now;
-    logmsg("LEMON GPU CHECK: stage begin %s\n",args[0]);
     if(clock_gettime(CLOCK_MONOTONIC,&started)) {
         logmsg("LEMON GPU CHECK: monotonic clock failed errno=%d\n",errno);return 1;
     }
-    logmsg("LEMON GPU CHECK: running %s\n",args[0]);
     int error=posix_spawn(&pid,args[0],NULL,NULL,args,environ);
-    logmsg("LEMON GPU CHECK: spawn returned rc=%d pid=%d\n",error,pid);
+    logmsg("LEMON GPU CHECK: spawn returned rc=%d pid=%d timeout=%us\n",error,pid,seconds);
     if(error){logmsg("LEMON GPU CHECK: spawn failed %d\n",error);return 1;}
     if(pid<=0){logmsg("LEMON GPU CHECK: invalid child PID\n");return 1;}
-    logmsg("LEMON GPU CHECK: spawned pid=%d timeout=%us\n",pid,seconds);
 #ifdef __APPLE__
     int queue=kqueue();
     struct kevent change,event;
@@ -66,8 +68,6 @@ static int run(char *const args[],unsigned seconds)
     /* ESRCH is possible if an unsuspended child has already exited.
      * waitpid below is authoritative, including when no event was installed. */
 #endif
-    logmsg("LEMON GPU CHECK: entering wait pid=%d\n",pid);
-    unsigned next_log=0;
     for(;;) {
         pid_t result=waitpid(pid,&status,WNOHANG);
         if(result==pid) {
@@ -89,10 +89,6 @@ static int run(char *const args[],unsigned seconds)
         }
         time_t elapsed=now.tv_sec-started.tv_sec;
         if(elapsed>=(time_t)seconds)break;
-        if(elapsed>=(time_t)next_log) {
-            logmsg("LEMON GPU CHECK: waiting pid=%d elapsed=%lds\n",pid,(long)elapsed);
-            next_log=(unsigned)elapsed+15;
-        }
 #ifdef __APPLE__
         struct timespec interval={1,0};
         int ready=kevent(queue,NULL,0,&event,1,&interval);
@@ -100,8 +96,6 @@ static int run(char *const args[],unsigned seconds)
         if(ready<0 || (ready && (event.flags&EV_ERROR))) {
             logmsg("LEMON GPU CHECK: exit event failed errno=%d\n",errno);break;
         }
-        if(ready && event.filter==EVFILT_PROC && event.ident==(uintptr_t)pid && (event.fflags&NOTE_EXIT))
-            logmsg("LEMON GPU CHECK: exit event pid=%d\n",pid);
 #else
         (void)poll(NULL,0,100);
 #endif
@@ -114,11 +108,21 @@ static int run(char *const args[],unsigned seconds)
     /* A stuck kernel teardown must not turn a bounded test into an endless wait. */
     return 1;
 }
+/* Keep disk barriers outside child supervision, including all error returns. */
+static int run(char *const args[],unsigned seconds)
+{
+    logmsg("LEMON GPU CHECK: stage begin %s\n",args[0]);
+    flushlog();
+    int failed=run_stage(args,seconds);
+    flushlog();
+    return failed;
+}
 int main(void)
 {
     int log=open("/private/var/mobile/lemon-gpu-check.log",O_WRONLY|O_CREAT|O_TRUNC|O_APPEND,0644);
     if(log<0)return 1;
     dup2(log,1);dup2(log,2);close(log);
+    if(atexit(flushlog))return 1;
     logmsg("LEMON GPU CHECK: controller start pid=%d\n",getpid());
     unlink(READY);
     char arguments[4096]={0},session[128]={0};size_t size=sizeof(arguments)-1;
