@@ -4,6 +4,30 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V42 PANIC ROOT CAUSE / V43 FIX PREPARED: user photo shows
+phystokv_range: Illegal PA0x2dbf000 with RAM base0x100000000/size0x2fe00000.
+Returned TWRP, read-only research/read_v42_log.py read log tail successfully,
+but contents are OLD v41 (129747bytes/flush12, no stage1). V42 panicked before
+new persistent flush; DO NOT treat the old CP success as v42 evidence.
+Private research/symbolicate_v42_panic.py resolved photo addresses against
+exact v42 kernel symbols (zero slide/kernel text base matches):
+007ac2668 phystokv_range.cold.1+48,0074232a8 flush_dcache+78,
+00741b3ec pmap_set_cache_attributes_internal+16c,00790bb2c ls_zap+38c.
+Actual pmap_sync_page_attributes_phys uses `(vm_offset_t)(pp<<PAGE_SHIFT)`;
+ppnum_t is uint32_t, so shift truncates above4GiB before cast. New metadata
+cache-attribute change invokes this existing kernel defect. No actual ZAP
+authentication/draw result can be inferred from this panic.
+
+Patch0045 (DXB0126) moves the vm_offset_t cast BEFORE shift; no check bypass,
+GPU sequencing or crypto changes. tools/test-lemon-cache-sync.py compiles
+actual helper with ASan/UBSan, reproduces old0x102dbf000->0x2dbf000 loss,
+verifies8 addresses including4GiB boundary/36bit-range. PASS; patch applies
+with zero fuzz, workflow/YAML/shell checks pass. No hardware cache test yet.
+Phone remains TWRP/v42; no writes/reboot this turn. Push once/start new build
+then stop. Next CI success prepare v43 boot (same mode8, use new exact kernel),
+fresh user approval before flash/start. Expected previous full v42 boot SHA
+c435a4f719e854d03b73d208035ab7ef7f6e694bf7a39398e7addee75452dcfa.
+
 V42 REBOOT REQUESTED: user explicitly instructed "ну чё ждешь перезапускай".
 adb reboot returned0 after verified flash. Await boot observation; no claim
 of PAS/draw success until persistent log read. Let phone run2-3minutes after
