@@ -115,3 +115,11 @@ package to die from idle exit during dyld/Objective-C initialization, before
 its main function could acquire the busy state. The binary checker now rejects
 these extra dependencies. The previously verified minimal v51 supervisor can
 be used with the updated Mesa libraries without rebuilding them.
+
+The v53 phone run used the minimal supervisor and reached Mesa again. The
+command relocation fields were zero, but submit still returned EINVAL. Mesa
+allocates command buffers with `FD_BO_GPUREADONLY` while its generic relocation
+flags include WRITE; the kernel rejects that combination. Patch0007 omits the
+submit WRITE bit for GPU-read-only allocations, preserving the kernel check.
+A host test against the actual kernel request code reproduces rejection with
+WRITE and acceptance with READ/DUMP. Actual pixels still need phone validation.

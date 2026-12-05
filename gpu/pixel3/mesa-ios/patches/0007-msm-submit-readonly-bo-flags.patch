@@ -1,0 +1,22 @@
+--- a/src/freedreno/drm/msm/msm_ringbuffer_sp.c
++++ b/src/freedreno/drm/msm/msm_ringbuffer_sp.c
+@@ -120,6 +120,9 @@
+ 
+    for (unsigned i = 0; i < fd_submit->nr_bos; i++) {
+       submit_bos[i].flags = fd_submit->bos[i]->reloc_flags;
++      /* Do not declare GPU writes to allocations that forbid them. */
++      if (fd_submit->bos[i]->alloc_flags & FD_BO_GPUREADONLY)
++         submit_bos[i].flags &= ~MSM_SUBMIT_BO_WRITE;
+       submit_bos[i].handle = fd_submit->bos[i]->handle;
+       submit_bos[i].presumed = 0;
+    }
+@@ -136,6 +139,9 @@
+    if (ret) {
+       ERROR_MSG("submit failed: %d (%s)", ret, strerror(errno));
+       msm_dump_submit(&req);
++      for (unsigned i = 0; i < MIN2(fd_submit->nr_bos, 32); i++)
++         ERROR_MSG("  alloc[%u]: handle=%u alloc_flags=%#x", i,
++                   fd_submit->bos[i]->handle, fd_submit->bos[i]->alloc_flags);
+    } else if (!ret) {
+       fd_submit->out_fence->kfence = req.fence;
+       fd_submit->out_fence->fence_fd = req.fence_fd;

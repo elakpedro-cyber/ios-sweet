@@ -4,6 +4,29 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V53 RESULTS / V54 READONLY SUBMIT FLAGS PREPARED (2026-12-06): user returned
+TWRP. Readonlykernelring research/lemon-v53-log.bin/.txt182292bytes flush41,
+v53-phone-logs. NEWUUID53DEB1B4-BADD-4150-8837-422A1378C2EF. Minimalrunnerguard
+rc0 held1 flags7; smoke154PASS80actualexit0, triangle247actualexit1; CI280PASS0,
+parent80normalexit1(noidleexit). Pre-mainregressionfixCONFIRMED. NoEAGL/ready.
+Mesa0006exercised: bothcommands nowpad0/nr_relocs0/relocs0; stillselector46
+EINVAL. Newdumpflags10 queue3 pad0 syncs0/0 stride0, 14BOs/2commands; commandBO
+handle5/flags7, offsets32768/131072,size1020/304; all65536wrongpixels/red0.
+PinnedMesa actualsourceRING_FLAGS=(FD_BO_GPUREADONLY|CACHED_COHERENT|HINT_COMMAND),
+fd_bo_new_ring usesRING_FLAGS; BO initreloc_flags genericread/write; submit_sp
+copiesreloc_flags, resultingcommandreadonlyallocationdeclaredWRITE (flags7).
+ActualLemonGPU::submit rejectsWRITEagainstBLUE_GPU_BO_GPU_READONLY. This is
+anotherconcretesourcecontractconflict; exactrejectionbranchnotprintedbykernel.
+NewMesa0007 clearsONLYsubmitWRITEwhenallocationflagsGPUREADONLY, preserving
+READ/DUMP/otherflags andkernelpermissionguards. Addsboundedallocationflagdump
+onfailure. Actualkernelhostregression: readonlycommandBOwithREAD|WRITE|DUMP
+rejected, sameBO READ|DUMP submitsactualcommandtoMODELGPU successfully. Existing
+BO/range/queue/copyin/cache testsPASS ASanUBSan. patchdryrunafter0006PASS.
+NoMesa/EAGL/CAaccelerationproof. Newbuildincludes9ca3e43 minimalrunnerlinkfix+
+checker, sofullpackagecan'tsilentlyrestoreheavycontroller. No phonewrites/
+rebootthisturn. PushONEuserspace-onlyCI toexistingwarmlemon-gpu-mesabranch and
+stopperstandingpreference; nativecompile/hardwareresultpending.
+
 V53 MINIMAL SUPERVISOR RESTORED / REBOOT COMMANDED (2026-12-06): continued
 sameauthorizedfix/accelerationtask afterfindingv52pre-mainidleexit. ReusedEXACT
 v51phone-proven8360157aa30b0d7bcade346993854c966160d1c12d316a4355bc9d92b740eaf4

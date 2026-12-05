@@ -209,6 +209,12 @@ int main(){
     prepFail=true;assert(invoke(c,0x42,&bad,sizeof(bad))==kIOReturnError);prepFail=false;
     bad.flags|=BLUE_GPU_BO_GPU_READONLY;assert(invoke(c,0x42,&bad,sizeof(bad))==0);
     bos[1].handle=bad.handle;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);bos[1].handle=data.handle;
+    memcpy(c->find(bad.handle)->memory->getBytesNoCopy(),words,16);
+    bos[0].handle=bad.handle;bos[0].flags=BLUE_GPU_SUBMIT_BO_READ|BLUE_GPU_SUBMIT_BO_WRITE|BLUE_GPU_SUBMIT_BO_DUMP;
+    assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);
+    bos[0].flags&=~BLUE_GPU_SUBMIT_BO_WRITE;
+    assert(invoke(c,0x46,&s,sizeof(s))==0);
+    bos[0].handle=ib.handle;bos[0].flags=BLUE_GPU_SUBMIT_BO_READ;
     blue_gpu_gem_close close={data.handle,0};unsigned retained=residentCount;
     assert(invoke(c,0x09,&close,sizeof(close))==0 && !c->find(data.handle) && residentCount==retained);
     assert(c->clientMemoryForType(data.handle,&options,&mapped)==kIOReturnNotFound);
