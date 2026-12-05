@@ -4,6 +4,13 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V49 SHORT CI STARTED: run47568531617 in_progress exact
+9fa481f937da840b1f99a042b52c69555fa032a7 onfork/lemon-gpu-runner.
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47568531617
+Stoppedafterlaunch; phone remainsTWRP v48runner/v46kernel. Nextverify native
+Darwintests/artifact; freshjournal+freshCOW install ONLYnewrunner andboot.
+Thenreadactualfinishedstatus/triangle/EAGL, notjustsmokeinternalPASS.
+
 V49 LOGGING I/O REDUCTION PREPARED (2026-12-05): user requested nextfix.
 Actualv48spawnreturned+smokePASS80 verified; parent sampleswrite/fsync, not
 kqueue. Candidate reducescriticalpathlogI/O: logmsg preserveserrno andwrites
