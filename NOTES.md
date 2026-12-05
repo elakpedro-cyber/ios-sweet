@@ -4,7 +4,47 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V45 CACHED GPU JOB INSTALLED / REBOOT COMMANDED (2026-12-05): user
+V45B LOGS ANALYZED / RUNNER DIAGNOSTICS PREPARED (2026-12-05): user
+reported white fragment again, returned TWRP, asked investigation while away.
+Read ONLY, phone remains TWRP. No flash/rootfs writes/reboot/Actions this turn.
+Saved research/lemon-v45b-log.bin/.txt (ring total134945bytes,flush16),
+research/v45b-phone-logs/lemon-gpu-check.log + inventory. New UUID
+3ACD7E18-1A31-48B7-BFE5-534711933422. Registration fix WORKED: kernel logs
+exec lemon-gpu-check and exec lemon-gpu-smoke. Real userspace smoke prints
+PASS80 userspace writes/maps/fences and shared IOSurface GPU write. This
+proves real user IOConnect/map/submit and shared CPU/GPU data visibility;
+NOT Mesa shader execution, EAGL rendering or interface acceleration yet.
+Runner log ENDS after smoke PASS: no next-stage start, exit status, FAIL,
+triangle/eagl exec or ready marker. Backboardd OFF gate correctly preserved.
+Exact reason parent did not advance cannot be determined from current logs;
+do not call it a proven GPU hang or blame early user reboot. Kernel sampling
+covers about155s of touch intervals; full8min run is not established.
+Fresh readonly HFS audit research/v45b-journal-audit:17 block lists/559blocks,
+1928 latest sectors/75 ranges ALL already match disk; header/list/nonzero
+payload CRC +sequence verified. No hidden unapplied committed metadata found.
+LOCAL checkpoint header prepared only, never written phone.
+Separate UI issue symbolicated using exact local20H392 symbols/cache:
+SpringBoard pc0, LR CI::GLContext::init+0xcc; callers CIContext initWithOptions,
+CUIShapeEffectStack sharedCIContext, UIImage styling. Same null-PC pattern
+already v44; not a new Mesa renderer crash (Mesa still gated OFF). Private
+research/symbolicate_v45b.py resolves full first trace; Apple bytes not public.
+Prepared gpu/lemon-gpu-check.c diagnostic changes: spawn PID/budget, periodic
+wait polls, raw exit status, errno/EINTR handling, timeout/SIGKILL and reap
+status. Removed unconditional blocking waitpid after timeout; failed test
+still never writes ready marker. No assumption/test bypass and no _exit hack.
+Extracted exact run() compiled host cc C11 -Wall -Wextra -Werror +ASan/UBSan;
+real success/nonzero/signal/missing executable/timeout cases all pass
+(research/v45b-runner-test.c). Native iOS build/hardware result still pending.
+NEXT: build/install updated USERSpace runner diagnostics (same kernel is
+sufficient), read a completed stage/exit status. Do not promise UI acceleration
+or treat smoke PASS as triangle/EAGL PASS. Fix CoreImage software fallback or
+verified EAGL support separately after deciding scope; user previously wanted
+GPU work prioritized over independent SpringBoard crashes. Phone still v45,
+full boot SHA755276599e6ccb4042a84a0234b1075995ea0d97fa834832450d13895e41a37c.
+Any future offline writes require fresh quiescent-journal audit and freshCOW;
+do not reuse prepared checkpoint after phone has booted again.
+
+HISTORICAL V45 CACHED GPU JOB INSTALLED / REBOOT COMMANDED (2026-12-05): user
 "чиним" authorized fixing the missing registration and testing it. Fresh
 readonly journal audit research/v45-launchd-journal-audit:17 block lists,
 568 blocks/1192 last-writer-wins sectors,52 ranges ALL match home sectors;
