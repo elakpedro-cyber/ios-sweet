@@ -36,6 +36,14 @@ that the original styling method is not called, and that CoreGraphics pixels
 are preserved. The iOS test uses the real UIKit class. A host pass does not
 prove the private UIKit hook works on the phone.
 
+The supervisor holds its own busy state while tests run. On the Redmi, the
+v50 lifecycle trace proved that jetsam killed the supervisor with
+`JETSAM_REASON_MEMORY_IDLE_EXIT` while its smoke-test child later exited0.
+At startup the runner checks `proc_get_dirty`, sets its own dirty state only
+when idle exit is enabled and it was clean, and verifies the state readback.
+It releases only the state it acquired, at normal exit. Libproc errors stop
+the test sequence. This does not disable jetsam or protect unrelated processes.
+
 With `lemonmesa=1`, the runner:
 
 1. Tests actual IOConnect calls, mappings,80 GPU writes/fences and a shared

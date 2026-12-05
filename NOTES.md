@@ -4,6 +4,29 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V51 TARGETED IDLE-EXIT FIX PREPARED (2026-12-06): user requested fixand
+connectacceleration. Actual20H392cacheexports verifiedby
+research/verify_v51_dirty_abi.py: proc_get_dirty1c261b5fc, proc_set_dirty1c26136f8,
+proc_track_dirty1c2618b8c inlibsystem_kernel. ExactXNU8796libproc prototypes
+int proc_get_dirty(pid_t,uint32_t*) /int proc_set_dirty(pid_t,bool), returnerrno
+DIRECTLY(not-1). proc_dirtycontrol self/cansignal permitsownset; dirty_set
+preventsidleexit whenbusy. NoSPIguess/no newkernelneeded.
+Runner nowhold_active FIRSTinmain(beforelogI/O), readsownflags; ifidleallowed
+andclean, setsownbusy andreadbackverifies4bit. Alreadybusy/untrackedpreserved.
+EALREADY acceptedonlyifreadbackconfirmsbusy. FailureabortswithoutGPUenable.
+active_held onlyonownsuccessfulset; atexitreleaseonlyownedstate, registered
+beforeflushhandler sofinaldiskflush happenswhilebusy. No globaljetsamdisable,
+no arbitrarypriority/memlimit/launchdconfigchange. Existingstrictall3GPUtests/
+actualexit0/pixels/samebootmarker+backboarddrestart remainsactivationpath.
+Onlyrunnerchanged; userspacev47UIhookandv50kernel retained. Tests actualCcode
+C11WallWextraWerrorASanUBSan: ownedhold/release, priorbusypreservation,
+untracked, directEPERM/EBUSY/EALREADY/readback mismatch, 25successchildren+
+signal/nonzero/missing/timeout, exactstageflushcountsPASS. NativeSDKlink/compile
+pendingSHORTCI. No phonewrites/reboot. PushONEshortCI thenstopperpreference;
+afterverifiedartifactinstallONLYrunner withfreshjournal/COWandv50fullbootguard
+94ce522bb26618ea478a78d7e0f03cb81dcdb75fd9836086a945b85717d27288.
+Runtimeidleexitfix/Mesa/EAGL/CAacceleration NOTyetproven.
+
 V50 ROOT CAUSE CONFIRMED (2026-12-06): user returnedTWRP. Readonlykernelring
 research/lemon-v50-log.bin/.txt 178056bytes flush31 andv50-phone-logs.
 NEWUUID37E83919-07DE-4F98-8088-7C01122DD438. Traceallspawnstagespass error0,

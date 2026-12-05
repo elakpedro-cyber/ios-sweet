@@ -10,6 +10,7 @@ functions = source[source.index('static void logmsg('):source.index('int main(vo
 headers = '''#define _DARWIN_C_SOURCE 1
 #define _POSIX_C_SOURCE 200809L
 #include <sys/wait.h>
+#include <assert.h>
 #include <spawn.h>
 #include <signal.h>
 #include <stdio.h>
@@ -17,6 +18,7 @@ headers = '''#define _DARWIN_C_SOURCE 1
 #include <errno.h>
 #include <unistd.h>
 #include <stdint.h>
+#include <stdbool.h>
 #include <time.h>
 #ifdef __APPLE__
 #include <sys/event.h>
@@ -24,12 +26,33 @@ headers = '''#define _DARWIN_C_SOURCE 1
 #include <poll.h>
 #endif
 extern char **environ;
+static uint32_t dirty_flags;
+static int dirty_get_error,dirty_set_error,dirty_calls;
+static bool dirty_ignore_set;
+static int proc_get_dirty(pid_t pid,uint32_t *flags) {assert(pid==getpid());*flags=dirty_flags;return dirty_get_error;}
+static int proc_set_dirty(pid_t pid,bool dirty) {
+    assert(pid==getpid());dirty_calls++;
+    if(dirty_set_error)return dirty_set_error;
+    if(!dirty_ignore_set){if(dirty)dirty_flags|=4;else dirty_flags&=~4u;}
+    return 0;
+}
 static unsigned log_flushes;
 static int counted_fsync(int fd) {log_flushes++;return fsync(fd);}
 #define fsync counted_fsync
 '''
 main = r'''
 int main(void) {
+    dirty_flags=3;assert(hold_active()==0 && active_held && dirty_flags==7);
+    release_active();assert(!active_held && dirty_flags==3 && dirty_calls==2);
+    dirty_flags=7;dirty_calls=0;assert(hold_active()==0 && !active_held);
+    release_active();assert(!dirty_calls && dirty_flags==7);
+    dirty_flags=0;assert(hold_active()==0 && !active_held && !dirty_calls);
+    dirty_get_error=EPERM;assert(hold_active()==EPERM);dirty_get_error=0;
+    dirty_flags=3;dirty_set_error=EBUSY;assert(hold_active()==EBUSY && !active_held);
+    dirty_set_error=EALREADY;dirty_flags=3;assert(hold_active()==EBUSY && !active_held);
+    dirty_set_error=0;dirty_ignore_set=true;assert(hold_active()==EBUSY && active_held);
+    release_active();dirty_ignore_set=false;
+    puts("PASS: own idle-exit assertion, state readback, preserved prior state and API errors");
     errno=EAGAIN;logmsg("LEMON GPU CHECK: logger errno preservation test\n");
     if(errno!=EAGAIN || log_flushes!=0)return 1;
     flushlog();if(errno!=EAGAIN || log_flushes!=1)return 1;

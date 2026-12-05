@@ -12,6 +12,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <stdint.h>
+#include <stdbool.h>
 #include <time.h>
 #ifdef __APPLE__
 #include <sys/event.h>
@@ -19,6 +20,10 @@
 #include <poll.h>
 #endif
 extern char **environ;
+/* XNU libproc ABI, exported by libsystem_kernel on the target iOS build.
+ * These functions return an errno value directly, not -1. */
+extern int proc_get_dirty(pid_t pid,uint32_t *flags);
+extern int proc_set_dirty(pid_t pid,bool dirty);
 #define READY "/private/var/run/lemon-gpu-ready"
 static void logmsg(const char *format,...)
 {
@@ -41,6 +46,28 @@ static void flushlog(void)
     int saved_errno=errno;
     (void)fsync(STDOUT_FILENO);
     errno=saved_errno;
+}
+static bool active_held;
+static uint32_t active_flags;
+static int hold_active(void)
+{
+    int error=proc_get_dirty(getpid(),&active_flags);
+    if(error)return error;
+    /* Only idle-exit-enabled, clean processes need our own assertion. */
+    if(!(active_flags&0x2u) || (active_flags&0x4u))return 0;
+    error=proc_set_dirty(getpid(),true);
+    if(error && error!=EALREADY)return error;
+    active_held=error==0;
+    error=proc_get_dirty(getpid(),&active_flags);
+    if(error)return error;
+    return active_flags&0x4u?0:EBUSY;
+}
+static void release_active(void)
+{
+    if(active_held) {
+        (void)proc_set_dirty(getpid(),false);
+        active_held=false;
+    }
 }
 static int run_stage(char *const args[],unsigned seconds)
 {
@@ -119,11 +146,15 @@ static int run(char *const args[],unsigned seconds)
 }
 int main(void)
 {
+    int active_error=hold_active();
+    if(atexit(release_active)){release_active();return 1;}
     int log=open("/private/var/mobile/lemon-gpu-check.log",O_WRONLY|O_CREAT|O_TRUNC|O_APPEND,0644);
     if(log<0)return 1;
     dup2(log,1);dup2(log,2);close(log);
     if(atexit(flushlog))return 1;
     logmsg("LEMON GPU CHECK: controller start pid=%d\n",getpid());
+    logmsg("LEMON GPU CHECK: idle-exit guard rc=%d held=%d flags=%#x\n",active_error,active_held,active_flags);
+    if(active_error)return 1;
     unlink(READY);
     char arguments[4096]={0},session[128]={0};size_t size=sizeof(arguments)-1;
     if(sysctlbyname("kern.bootargs",arguments,&size,NULL,0)) {
