@@ -12,7 +12,10 @@ linked and passed their existing checks. New helper/package final4KiB hash
 checks not reached. Changed smoke include to IOSurface/IOSurfaceRef.h,
 the SAME header used by already successfully compiled eagl-test.m.
 Full failed log research/v45-userspace-ci-failed.txt. No phone I/O/install,
-no boot prepared. Commit/push include fix once, record CI then STOP.
+no boot prepared. Fix pushed b4966966854c6a382a805e71a9367a99ed57e677;
+run47518884695 confirmed queued for that SHA:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47518884695
+STOP after launch; wait for user completion report, check both jobs.
 
 V45 COMBINED MESA/IOSURFACE PREPARED: user explicitly requested combining
 Mesa + IOSurface into one build and said "давай". No phone I/O/writes/reboot,
