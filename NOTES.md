@@ -4,6 +4,31 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V52 GRAPHICS USERSPACE INSTALLED / REBOOT COMMANDED (2026-12-06): user said
+"готово". Run47574479008 SUCCESS exact2c2c98c6409637a3903a4aa34be878c8f68edf40;
+Mesaonlyworkflow actualrebuild5m38/nativeprocess/idle/CIhostchecks andall9iOS
+MachOchecksPASS. Downloadresearch/v52-userspace all10manifesthashes verified;
+local9MachOplainarm64iOS16/all4KiBcodeslots/platform/boundsPASS. Comparedactual
+installedv46baseline+v51overrides, selected5changedfiles inresearch/v52-changed:
+bluegl.dylib df60d3eba56b4dd2a3071ae85a6c80357fd796f59142774306762b18e84f00af,
+blueeagl-gl.dylib 7c11b0bd0f79b0ca21d1e07f84598b7fb24cca87f50dcd951c46e837440a7ecb,
+blueeagl.dylib 9ea4f6a38052cd14fab24c124b4ed383a3a7490c2541b743d219001ee05af9e0,
+eagl-test 87e13571a4467a1f206a8c54210314828cc899d12f5ef63e38ed9e96f6b39660,
+lemon-gpu-check 1df03bd3d282017ed3827eb0d3282ea13a47b48d7e415b4cd2a43d7be4863cf1.
+Runnerstillv51idleguard; fullbuildlinkframeworksdifferfromshortworkflow.
+Freshjournal17transactions/1808latesthome sectorsALLalreadyondisk. Freshlocal
+qcow2checkpoint, fsckpre/postOK, all5rootwheel0755/filehashes/cachedlaunchd
+unchangedverified. Bundle research/gpu-v52-phone-update
+139ranges/19025920bytes afterSHA 46b7218bc074f120e262e294e8cc85a0f06b5fc5be93888bccd4befba3fb9fb1.
+Guardedinstaller checkedallpreimages/protectedhashes, wrote/readbackall139,
+thenrecheckedwholebundle; phonejournalstart=end0x2f4e00. Fullboot94ce522b...
+(v50kernel), recovery/dtbo unchanged. adb reboot returned0. Installlog
+research/v52-install.log, rollbackbefore.binretained. No newkernel/CIthisturn.
+Give~6minfromreboot thenTWRP andreadNEWcontroller/kernelring. Lookguardheld,
+smokeexit0, GEM_SUBMITaccept/pixels, EAGL/ready/restart. Patchzeroesunusedrelocs;
+ifstillrejectednewerrorlogsprintflags/queue/pad/synccounts/stride/relocspointer.
+Runtimefix/GPUshaders/CAacceleration NOTyetproven; allrealpixelgatesretained.
+
 V52 USERSPACE-ONLY CI STARTED: run47574479008 in_progress exact
 2c2c98c6409637a3903a4aa34be878c8f68edf40 fork/lemon-gpu-mesa.
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47574479008
