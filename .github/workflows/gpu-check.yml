@@ -7,6 +7,7 @@ on:
     paths:
       - gpu/lemon-gpu-check.c
       - gpu/check-ios-binaries.py
+      - tools/test-lemon-gpu-check.py
       - .github/workflows/gpu-check.yml
 
 permissions:
@@ -20,6 +21,8 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     steps:
       - uses: actions/checkout@v4
+      - name: Test native process supervision
+        run: python3 tools/test-lemon-gpu-check.py
       - name: Build and verify iOS runner
         run: |
           mkdir -p gpu/out/runner

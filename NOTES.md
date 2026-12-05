@@ -4,7 +4,31 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V45C RESULTS READ / SPAWN-RETURN BOUNDARY IDENTIFIED (2026-12-05): user
+V45D SPAWN WORKAROUND PREPARED (2026-12-05): user said "почини" after
+confirmedv45c log boundary. Do NOT claim proven posix_spawn kernel deadlock:
+post-spawn stdout locking/write could also explain absent parent messages.
+Prepared candidate in gpu/lemon-gpu-check.c: explicit initialized spawnattr;
+Darwin POSIX_SPAWN_START_SUSPENDED, logreturnedPID then SIGCONT child before
+normal strict wait/exitstatus checks. Local XNU kern_exec handles the suspended
+flag before user entry; kern_sig handles SIGCONT task resume. No GPU/kernel
+submission changes. Raw stack-buffer vsnprintf+write parent logging replaces
+shared stdout FILE buffering; O_APPEND log prevents offset overwrite races.
+Logs rawspawn rc/PID immediately before attrdestroy. Child requires validPID,
+successful resume and actual exit0. Failures still never write ready marker.
+No fake PASS, pixel bypass, _exit shortcut or unconditional GPU activation.
+Added tools/test-lemon-gpu-check.py extracting ACTUAL logmsg/run source and
+compiling C11 -Wall -Wextra -Werror ASan/UBSan; real success,nonzero,signal,
+missingpath,timeout cases pass WSL. StandaloneCI now also tests native macOS
+suspended-spawn/SIGCONT path BEFORE building/signing iOS binary; tests require
+parent receivedPID before childoutput and4 successful resumes.
+Native iOS/phone outcome pending. Reuse standalone lemon-gpu-runner branch
+only; no heavy kernel/Mesa build. No phone writes/reboot this fix-prep turn.
+After launching ONE shortCI stop per user preference; wait completion report.
+Current installedrunner v45c SHA7c149e73bb8ea3dd7625dd75786b80dc4f3be9e9b13c666f930059ff97851b14;
+phone v45boot FULL755276599e6ccb4042a84a0234b1075995ea0d97fa834832450d13895e41a37c.
+Preserve TWRP, freshjournal/localCOW before any future offline installation.
+
+HISTORICAL V45C RESULTS READ / SPAWN-RETURN BOUNDARY IDENTIFIED (2026-12-05): user
 waited per instructions then returnedTWRP and said "готово". ADB recovery
 connected. Read ONLY; no phone writes/reboot/Actions this results turn.
 Saved research/lemon-v45c-log.bin/.txt (160830bytes ring total,flush48),
