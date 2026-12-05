@@ -4,7 +4,69 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V46 FULL PACKAGE INSTALLED / REBOOT COMMANDED (2026-12-05): user
+V46 PHONE RESULTS ANALYZED / V47 USERSPACE WORKAROUND PREPARED (2026-12-05):
+user said "Готово", then explicitly "продолжи". TWRP connected; phone remains
+untouched during investigation/fixprep. Saved research/lemon-v46-log.bin/.txt
+(179300ringbytes,flush36), research/v46-phone-logs controller+CIlogs+inventory.
+FRESH UUID E047115B-6D08-4696-AE22-B3E93F23BBAE. New early controller log works.
+Sampler FIX CONFIRMED: all6scans start/selected/tasks/done; actual PCs/BTs for
+controller/CItest/UI/launchd nowavailable. GPU tests NOT reached: independent
+CPUcheck launchedfirst, loggedinstall, then lemon-ci-test SIGSEGV pc0 inside
+CI::GLContext::init SAME asSpringBoard. CPUcontext override WAS installed and
+present in bothstacktraces, so public useSoftwareRenderer option does NOT
+avoidGL initialization onthisiOS; hostMacCPUtestPASS never provedphoneCPU.
+SpringBoard stillrestarts (~34 failures), eachhookinstalllogged but noCPU
+contextcreated message. No ready marker or shader/EAGL/CAacceleration proof.
+
+Private symbolicator research/symbolicate_v46.py resolvesCPUcrash chain.
+IMPORTANT .symbols nearest-local guesses are WRONG for exportedlibsyscall
+functions whenoffsethuge: controllerSMP sample0 actualPC1e55a5538 unslid
+1c2615538 is___posix_spawn+8, LR1e55a5f54 unslid1c2615f54 is_posix_spawn+0x180,
+verified by actual libsystem_kernel EXPORTTRIE inresearch/resolve_v46_clock.py
+(and raw192byte snapshots). NOT provengettimeofday/clockhang. Parent only
+present firstscan andchildCPUtestlatercrashes, so cannot call it a permanent
+spawnstall justfromthissnapshot. Recoveryfilelogs mayloseunflushedHFSdata
+onforcedreboot: rawwrite alone isnotdurability. All previous absence-of-log
+inferences must bequalified; do not claimexactwait/clock/syscallfailed without
+synchronizednewlogs. PersistentkernelSMP ring isseparatelyflushed.
+
+Prepared USERSPACEONLYv47 compatiblewithcurrentv46kernel: legacyfilename
+lemon-ci-fallback.dylib/flaglemonci1 retained toavoidnewkernelflash. Replaced
+failedCPUoverride withABI-checked UIImage _imageWithStylePresets:tintColor:
+traitCollection: bypass returning ORIGINALimage. Checks5ObjCargs/objectreturn/
+threeobjectparameters; refusesunsupportedABI. Preservesimage/content, omits
+stylingeffects temporarily; no persistentprefs/GPUfake. Exactselector is
+confirmed in actual20H392 crashcaller; decodedmethodtypes notyetobtained,
+so runtimeABIguard ismandatory. Constructorhookbeforelogging; removedUUID
+sysctl dependency fromconstructor, logsLEMONUI/PID/installedorunsupportedABI
+withfsync. UIlogsamepath/var/mobile/lemon-ci-springboard.log, legacyCPUkernel
+printftext remains historicalinunchangedkernel, notmeaningnewhookusesCPUCI.
+
+lemon-ci-test nowusesREALUIKit onphone andCoreGraphics16x16redpixelcheck;
+requiresIMPchanged and resultidentity==source fornil/nonemptystylepresets.
+Mac hasNOUIKit: explicitUIImage stand-in originalmethodTHROWS ifcalled, plus
+REALCoreGraphicsbitmaproundtrip. This testsABI/dispatch/preservation logic,
+NOT actualphoneUIKit orGPU. Newbuildscript noCoreImage dependency; targettest
+linksUIKit, hoststandin -DLEMON_UI_HOST_TEST. Move independentUItest AFTER
+smoke/triangle/EAGL sequence soUI failure cannotblockGPUattempts atstartup;
+never substitutes forGPUchecks. GPU3tests stillstrict exit0/pixels gated.
+
+Controller logmsg nowfsync aftereveryrecord andPRESERVESerrno (important
+because fsync onhoststdoutpipe yieldsEINVAL); actual hostregression checks
+EAGAIN surviveslogger. New stagebegin/clockerror/enter-wait records remove
+silentearlyrunfailures. LinuxC11ASanUBSan success/nonzero/signal/missing/timeout
++loggererrnotestsPASS. NativeMac kqueue/SIGCONT/errno andnewstylehosttest/iOS
+compile awaitSHORTCI. NoGPUCP/BOkernelchanges. Existingfullv46kernel stays:
+FULLboot8bcd6c489d5ea062a91f6f26bae679e6ae7795eac24606939fd915614508c3cd.
+Old10fileoverlay/dumps retained. Existing installed3fileSHAs in v46manifest;
+nextupdateONLYcontroller+legacyCItest+legacyCIdylib, nofullMesa/kernelbuild.
+Modifiedstandalonegpu-checkworkflow builds these3rootfsfiles+SHAmanifest and
+validatesall4KiBsignatures; branchlemon-gpu-runner only. Push ONEshortCI then
+STOP perstandingpreference. Aftercompletionverifyartifact, freshjournal+
+freshCOWchangedsectorinstall3files preservingroot:wheel0755, samekernel,
+thenreboot/readDURABLEnewlogs+SMP+actualUI. No newhardwareoutcome yet.
+
+HISTORICAL V46 FULL PACKAGE INSTALLED / REBOOT COMMANDED (2026-12-05): user
 reported "готово". NativeMac validation47538862939 SUCCESS exact
 1c8f9b783ff9122eaf4df64de0034abface738da, fixedsampler testedagainstACTUAL
 sourcefromcompiledc811buildtree. Parent47537686106 builtkernel+userspace and

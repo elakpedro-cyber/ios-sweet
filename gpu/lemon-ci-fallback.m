@@ -1,42 +1,37 @@
-/* Temporary CoreImage CPU path for SpringBoard's null OpenGL context. */
+/* Temporary bypass for SpringBoard's crashing CoreImage image-styling path.
+ * Keep the v46 filename/boot flag so this update needs no new kernel. */
 #import <Foundation/Foundation.h>
-#import <CoreImage/CoreImage.h>
 #import <objc/runtime.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/sysctl.h>
 #include <unistd.h>
 
-static id (*original_init)(id,SEL,NSDictionary *);
-static int report=-1;
-
-static id cpu_init(id object,SEL selector,NSDictionary *options)
+static id base_image(id object,SEL selector,id presets,id tint,id traits)
 {
-    NSMutableDictionary *copy=options?[options mutableCopy]:[[NSMutableDictionary alloc] init];
-    if(!copy)return nil;
-    [copy setObject:@YES forKey:kCIContextUseSoftwareRenderer];
-    id result=original_init(object,selector,copy);
-    [copy release];
-    if(report>=0)dprintf(report,"LEMON CI: CPU context %s\n",result?"created":"failed");
-    return result;
+    (void)selector;(void)presets;(void)tint;(void)traits;
+    return object;
 }
 
 __attribute__((constructor)) static void install(void)
 {
     const char *name=getprogname();
     if(!name || (strcmp(name,"SpringBoard") && strcmp(name,"lemon-ci-test")))return;
-    if(!strcmp(name,"SpringBoard")) {
-        report=open("/private/var/mobile/lemon-ci-springboard.log",O_WRONLY|O_CREAT|O_APPEND,0644);
-    } else report=dup(STDOUT_FILENO);
-    char session[128]={0};size_t length=sizeof(session)-1;
-    (void)sysctlbyname("kern.bootsessionuuid",session,&length,NULL,0);
-    if(report>=0)dprintf(report,"LEMON CI: install pid=%d boot=%s\n",getpid(),session);
-    Method method=class_getInstanceMethod([CIContext class],@selector(initWithOptions:));
-    if(!method)return;
-    original_init=(id (*)(id,SEL,NSDictionary *))method_getImplementation(method);
-    if(!original_init)return;
-    method_setImplementation(method,(IMP)cpu_init);
-    if(report>=0)dprintf(report,"LEMON CI: initWithOptions CPU override installed\n");
+    Class image=objc_getClass("UIImage");
+    SEL selector=sel_registerName("_imageWithStylePresets:tintColor:traitCollection:");
+    Method method=image?class_getInstanceMethod(image,selector):NULL;
+    int valid=method && method_getNumberOfArguments(method)==5;
+    char type[8]={0};
+    if(valid){method_getReturnType(method,type,sizeof(type));valid=type[0]=='@';}
+    for(unsigned i=2;valid && i<5;i++) {
+        method_getArgumentType(method,i,type,sizeof(type));valid=type[0]=='@';
+    }
+    if(valid)method_setImplementation(method,(IMP)base_image);
+    int report=!strcmp(name,"SpringBoard")?
+        open("/private/var/mobile/lemon-ci-springboard.log",O_WRONLY|O_CREAT|O_APPEND,0644):dup(STDOUT_FILENO);
+    if(report>=0) {
+        dprintf(report,"LEMON UI: pid=%d base-image style bypass %s\n",getpid(),valid?"installed":"unsupported ABI");
+        (void)fsync(report);close(report);
+    }
 }

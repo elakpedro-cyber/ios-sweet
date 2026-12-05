@@ -22,9 +22,10 @@ extern char **environ;
 #define READY "/private/var/run/lemon-gpu-ready"
 static void logmsg(const char *format,...)
 {
+    int saved_errno=errno;
     char buffer[512];va_list args;
     va_start(args,format);int length=vsnprintf(buffer,sizeof(buffer),format,args);va_end(args);
-    if(length<=0)return;
+    if(length<=0){errno=saved_errno;return;}
     size_t count=(size_t)length<sizeof(buffer)?(size_t)length:sizeof(buffer)-1;
     size_t at=0;
     while(at<count) {
@@ -33,12 +34,17 @@ static void logmsg(const char *format,...)
         if(written<=0)break;
         at+=(size_t)written;
     }
+    (void)fsync(STDOUT_FILENO);
+    errno=saved_errno;
 }
 static int run(char *const args[],unsigned seconds)
 {
     pid_t pid=-1;int status=0;
     struct timespec started,now;
-    if(clock_gettime(CLOCK_MONOTONIC,&started))return 1;
+    logmsg("LEMON GPU CHECK: stage begin %s\n",args[0]);
+    if(clock_gettime(CLOCK_MONOTONIC,&started)) {
+        logmsg("LEMON GPU CHECK: monotonic clock failed errno=%d\n",errno);return 1;
+    }
     posix_spawnattr_t attributes;
     int error=posix_spawnattr_init(&attributes);
     if(error){logmsg("LEMON GPU CHECK: spawnattr init failed %d\n",error);return 1;}
@@ -69,12 +75,15 @@ static int run(char *const args[],unsigned seconds)
     }
     logmsg("LEMON GPU CHECK: resumed pid=%d\n",pid);
 #endif
+    logmsg("LEMON GPU CHECK: entering wait pid=%d\n",pid);
     unsigned next_log=0;
 #ifdef __APPLE__
     int exited=0;
 #endif
     for(;;) {
-        if(clock_gettime(CLOCK_MONOTONIC,&now))break;
+        if(clock_gettime(CLOCK_MONOTONIC,&now)) {
+            logmsg("LEMON GPU CHECK: monotonic clock failed errno=%d\n",errno);break;
+        }
         time_t elapsed=now.tv_sec-started.tv_sec;
         if(elapsed>=(time_t)seconds)break;
         if(elapsed>=(time_t)next_log) {
@@ -146,16 +155,17 @@ int main(void)
     logmsg("LEMON GPU CHECK: boot %s\n",session);
     unsetenv("GLES_TRIANGLE_NO_PIXELS");unsetenv("EAGL_TEST_NO_PIXELS");unsetenv("BLUEEAGL_FORCE");
     setenv("FD_MESA_DEBUG","noubwc,sysmem",1);setenv("BLUEDRM_DEBUG","1",1);
-    if(ci) {
-        char *cpu[]={"/usr/local/bin/lemon-ci-test",NULL};
-        logmsg("LEMON GPU CHECK: independent CoreImage CPU check\n");
-        int failed=run(cpu,30);
-        logmsg("LEMON GPU CHECK: CoreImage CPU check %s\n",failed?"FAIL":"PASS");
-    }
     char *smoke[]={"/usr/local/bin/lemon-gpu-smoke",NULL};
     char *triangle[]={"/usr/local/bin/gles-triangle",NULL};
     char *surface[]={"/usr/local/bin/eagl-test","both",NULL};
-    if(run(smoke,120) || run(triangle,180) || run(surface,180)) {
+    int gpu_failed=run(smoke,120) || run(triangle,180) || run(surface,180);
+    if(ci) {
+        char *style[]={"/usr/local/bin/lemon-ci-test",NULL};
+        logmsg("LEMON GPU CHECK: independent UI styling check\n");
+        int failed=run(style,30);
+        logmsg("LEMON GPU CHECK: UI styling check %s\n",failed?"FAIL":"PASS");
+    }
+    if(gpu_failed) {
         logmsg("LEMON GPU CHECK: FAIL; renderer remains software\n");return 1;
     }
     const char *temporary=READY ".tmp";

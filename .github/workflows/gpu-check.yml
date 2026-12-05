@@ -7,6 +7,9 @@ on:
     paths:
       - gpu/lemon-gpu-check.c
       - gpu/check-ios-binaries.py
+      - gpu/lemon-ci-fallback.m
+      - gpu/lemon-ci-test.m
+      - gpu/build-ci-fallback.sh
       - tools/test-lemon-gpu-check.py
       - .github/workflows/gpu-check.yml
 
@@ -23,17 +26,18 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test native process supervision
         run: python3 tools/test-lemon-gpu-check.py
-      - name: Build and verify iOS runner
+      - name: Test styling bypass and build compatible v46 update
         run: |
-          mkdir -p gpu/out/runner
+          bash gpu/build-ci-fallback.sh
+          mkdir -p gpu/out/rootfs/usr/local/bin
           xcrun --sdk iphoneos clang -arch arm64 -mcpu=cortex-a53 -march=armv8-a+crypto -mno-outline-atomics \
             -miphoneos-version-min=16.0 -O2 -Wall -Wextra -Werror \
-            gpu/lemon-gpu-check.c -o gpu/out/runner/lemon-gpu-check
-          codesign -f -s - --pagesize 4096 gpu/out/runner/lemon-gpu-check
-          python3 gpu/check-ios-binaries.py gpu/out/runner/lemon-gpu-check
-          (cd gpu/out/runner && shasum -a 256 lemon-gpu-check > SHA256SUMS)
+            gpu/lemon-gpu-check.c -o gpu/out/rootfs/usr/local/bin/lemon-gpu-check
+          codesign -f -s - --pagesize 4096 gpu/out/rootfs/usr/local/bin/lemon-gpu-check
+          python3 gpu/check-ios-binaries.py gpu/out/rootfs/usr/lib/*.dylib gpu/out/rootfs/usr/local/bin/*
+          (cd gpu/out && find rootfs -type f | LC_ALL=C sort | while read -r file; do shasum -a 256 "$file"; done > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: lemon-gpu-check
-          path: gpu/out/runner/
+          path: gpu/out/
           if-no-files-found: error

@@ -3,7 +3,7 @@
 One Actions run builds the XNU kernel and the `lemon-gpu-userspace` artifact
 in parallel. The latter is a rootfs overlay, not an installed phone image.
 It includes Mesa26.3.1/Freedreno, the EAGL shim, the GPU tests, a test runner,
-a launchd plist and an optional CoreImage CPU fallback with its own pixel test.
+a launchd plist and an optional image-styling bypass with its own pixel test.
 Original Pixel3/HakiOS and Mesa notices accompany it.
 
 All delivered Mach-O files target plain arm64/iOS16, Cortex-A53/ARMv8.0.
@@ -21,14 +21,20 @@ did not launch the runner on the Redmi 9T test. Installation and boot flashing
 require the user's approval; none is done by the build scripts.
 
 With `lemonci=1`, the kernel inserts `/usr/lib/lemon-ci-fallback.dylib` only
-into SpringBoard. It overrides `CIContext initWithOptions:` to request Apple's
-`kCIContextUseSoftwareRenderer` option, addressing the observed null-PC crash
-in `CI::GLContext::init`. Other context options are preserved. This is a
-temporary CPU path for CoreImage, not GPU acceleration and not a persistent
-preference change. Its log is `/private/var/mobile/lemon-ci-springboard.log`.
-The build checks real CPU pixels with the override on macOS, then builds its
-iOS counterpart. iOS behavior still requires the phone test. See Apple's
-[CIContext initializer documentation](https://developer.apple.com/documentation/coreimage/cicontext/init%28options%3A%29).
+into SpringBoard. The filename is retained for compatibility with the v46
+kernel. The initial CPU CoreImage override did not work on this iOS build:
+both SpringBoard and its test still crashed in `CI::GLContext::init`.
+The current temporary workaround instead bypasses
+`UIImage _imageWithStylePresets:tintColor:traitCollection:` and returns the
+original image. It checks the Objective-C method ABI before installing.
+Images are preserved; their styling effects are temporarily omitted. No
+persistent preferences or GPU test results are changed. The log remains
+`/private/var/mobile/lemon-ci-springboard.log` and is flushed to disk.
+
+The macOS build uses a UIImage stand-in because macOS has no UIKit. It tests
+that the original styling method is not called, and that CoreGraphics pixels
+are preserved. The iOS test uses the real UIKit class. A host pass does not
+prove the private UIKit hook works on the phone.
 
 With `lemonmesa=1`, the runner:
 
@@ -39,16 +45,18 @@ With `lemonmesa=1`, the runner:
 4. On success writes the current boot-session UUID to
    `/private/var/run/lemon-gpu-ready`, then restarts backboardd once.
 
-If `lemonci=1` is also present, it first runs an independent CoreImage CPU
-pixel test. A CPU result never substitutes for any of the three GPU checks.
+If `lemonci=1` is also present, it runs an independent image-styling/pixel
+check after the GPU sequence, including if a GPU check failed. A styling
+result never substitutes for any of the three GPU checks.
 
 The shim accepts that marker only for the current boot. Missing/stale marker,
 failed tests, `/var/mobile/blueeagl.off`, `blueeagl=0` or its crash counter keep
 the software renderer. Pixel-skip/fake-test environment overrides are cleared
-by the runner. Its log is `/private/var/mobile/lemon-gpu-check.log`, opened
+by the runner. Its log is `/private/var/mobile/lemon-gpu-check.log`, synchronously flushed
+after each record and opened
 before boot-argument/session queries so early errors cannot leave an old log
 looking current. Stage budgets are120/180/180 seconds, plus30 seconds for the
-optional CPU check; these are failure limits, not expected execution times.
+optional styling check; these are failure limits, not expected execution times.
 Darwin uses suspended spawn, a process-exit `kqueue` event, monotonic deadlines
 and actual exit-status checks. It does not call `sleep` in the supervisor.
 A blocked kernel syscall can still prevent progress: use logs rather than

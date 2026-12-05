@@ -27,6 +27,8 @@ extern char **environ;
 '''
 main = r'''
 int main(void) {
+    errno=EAGAIN;logmsg("LEMON GPU CHECK: logger errno preservation test\n");
+    if(errno!=EAGAIN)return 1;
     char *ok[]={"/bin/sh","-c","echo CHILD_REACHED; exit 0",NULL};
     char *bad[]={"/bin/sh","-c","exit 7",NULL};
     char *sig[]={"/bin/sh","-c","kill -TERM $$",NULL};
