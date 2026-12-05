@@ -64,7 +64,11 @@ Working XNU synced. Baselines *_v44 snapshots; new kern_exec_v45.c and
 sweet_amfi_v45.c; canonical research/LemonGPU.cpp/lemon_gpu_cp.c/user.h.
 Private build_gpu_stage1_v45_boot.py requires new kernel markers +lemonmesa=1,
 no v45 boot built. Check BOTH jobs/artifacts/exact SHA before phone work.
-Next: commit/push once/start combined workflow, record run, STOP as requested.
+Pushed5de979d0d4b6b932abc81704d0c19fc8d28f52a1; combined run47517197861
+confirmed in_progress for exact SHA:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47517197861
+STOP after launch; user reports completion. Need BOTH build + gpu-userspace
+jobs successful before preparing complete phone installation.
 Phone last TWRP/v44 full boot8203d803cca24b1260fda4d991c0dda4a48622428a7bd1d8afffc7787ce88cbe.
 
 V44 HARDWARE SELFTEST SUCCESS: user returned TWRP, read-only read_v44_log.py
