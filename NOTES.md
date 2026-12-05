@@ -4,6 +4,13 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V52 USERSPACE-ONLY CI STARTED: run47574479008 in_progress exact
+2c2c98c6409637a3903a4aa34be878c8f68edf40 fork/lemon-gpu-mesa.
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47574479008
+Stoppedafterlaunchperpreference. No phonewrites/reboot, TWRPv51runner/v50kernel.
+NextcheckallnativeMesa/SDKchecks/artifact; comparewithinstalledfiles, keepidlefix
+andkerneltrace. NewbranchmayneedfirstMesa cachefill; noXNUjobisrun.
+
 V51 RESULTS / V52 MESA COMMAND FIX PREPARED (2026-12-06): user returnedTWRP.
 Readonlyv51 kernelring175581bytes flush36 +v51-phone-logs. NEWUUID
 A08CF344-C03F-4556-B3C4-550DEE7833A3. Guardrc0 held1 flags7; parent80 SURVIVED
