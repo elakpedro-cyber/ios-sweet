@@ -4,6 +4,27 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V42 READY, NOT FLASHED: run47507256919 SUCCESS, all steps passed, exact
+SHA953cbf3e30290fee1f0a55bfb391842d3eead63e. Downloaded xnu-kernel artifact
+15926644547, ZIP66996959bytes/digest65fefa59af99efe84e761a63de5aedd080966de12374d545c07a251f0c233415
+verified, extracted only kernel and SHA256SUMS. Kernel hash matches manifest:
+1e4a47014dac8c2f363f4ce8f6dcb50ee03fe3d65f1cd30f690f0454f75155b7.
+Built shim/out/lemon-gpu-stage1/boot-lemon-gpu-stage1-v42.img,17088512bytes,
+4172blocks, SHA753b067918331a77cc16a517dff445d2741f70ccead7118e934e55cfca0c9827.
+Builder passed guarded new kernel markers/firmware identities, header-v2,
+payload/RAM bounds, unchanged loader/DTB,5CPUs/30Hz/touch and mode8. Updated
+private mkbootimg path to existing ../Redmi9T-GitHub-Handoff/tools/mkbootimg.py
+(old ../Redmi9T-Native-Linux/tools path absent). Result saved privately
+research/v42-boot-build-result.txt. No actual GPU protected/draw result yet.
+
+Prepared research/flash_v42.py with exact image size/hash, expected previous
+full v41 boot3bfd13a729da0cf238e42748652afca42ac42157d25ff87792c6f6da1f3cae1f,
+boot target/size and recovery/dtbo guards; NOT executed. ADB devices list empty
+in this turn. No phone writes/reboot. Need user USB/TWRP connection and fresh
+approval for flash/start; after approval guarded flash then reboot, wait for
+clock screen/use2-3minutes, return TWRP and read tail log to check PAS result,
+secure-mode command, fences/pixels/result7 and diagnostic publication.
+
 Run47506565161 FAILED before compilation: staging Python lacks tarfile's
 extractall(filter=...) keyword. User requested fix. Replaced bulk extraction
 with extractfile/read/write for regular files only, rejecting absolute and
