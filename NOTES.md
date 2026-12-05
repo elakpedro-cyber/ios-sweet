@@ -4,6 +4,27 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V48 PHONE RESULTS READ (2026-12-05): user returnedTWRP. Readonly kernel dump
+research/lemon-v48-log.bin/.txt 175571bytes flush22; userspace
+research/v48-phone-logs. NEW UUID F046E94F-3D37-49B1-8650-CAB5038D39C7.
+ORDINARYSPAWN WORKED: controller80 returnedrc0 child196, realexeclemon-gpu-smoke,
+childprinted PASS80 userspacewrites/maps/fences +sharedIOSurfaceGPUwrite.
+No triangle/eagl exec, no ready marker, no parentfinishedstatus innewlog;
+smokeinternalPASS isnotverifiedexit0 or Mesa/EAGL/CAacceleration.
+No capturedkernelpanic/CRASHSpringBoard, sameSpringBoard26 snapshots.
+Controller logends afterspawnedPIDtimeout120s, BEFOREenteringwait (queue setup
+liesbetween). Actualsamples parent0PC1fdc02e4c andparent1PC1fdc02890 with
+slide3b5f0000 are respectively fsync+8 unslid1c2612e4c andwrite+8 unslid1c2612890,
+CONFIRMEDactual20H392 exporttrie research/resolve_v48_parent.py. Notprovenkqueue
+hang; snapshotshowsloggingI/O instead. Sameoldlocalsymbolicatorincorrectly
+callsgettimeofday+largeoffset: ignore. Private research/v48-symbols.txt retains
+smokedyldstartupstacks (platforminspection/fixupPage64), normalprogressnot
+necessarilyhang. Parentabsentfromlaterscans; itsendstateunproven.
+Nextcandidate: reducecriticalpath synchronouslogI/O (v47fsyncperline costs time),
+keepdurablestageboundary/error/status records and actualexitstatus/timeoutgate;
+checkbeforeassumingkernelwaitwatcherbug. ExactsourceoffsetLRs100e60544/100e60514
+insidecurrentrunner logmsg. No phonewrites/reboot/CI/codechanges duringreading.
+
 V48 RUNNER INSTALLED / REBOOT COMMANDED (2026-12-05): user said "готово".
 Run47567490509 SUCCESS exactb0d9e80c93787090918e0bc5b21967e2eed0c805.
 NativeDarwin ordinaryspawn/25fastchildexecutions/status/signal/missing/timeout
