@@ -4,6 +4,29 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V50 ROOT CAUSE CONFIRMED (2026-12-06): user returnedTWRP. Readonlykernelring
+research/lemon-v50-log.bin/.txt 178056bytes flush31 andv50-phone-logs.
+NEWUUID37E83919-07DE-4F98-8088-7C01122DD438. Traceallspawnstagespass error0,
+caller80->child180; realexecsmoke. Crucially parentexits BEFOREchild:
+LEMON EXIT: name=lemon-gpu-check pid=80 status=0x9 jetsam=0x48000000 reason=1:0x9
+andlaterchild:
+LEMON EXIT: name=lemon-gpu-smoke pid=180 status=0 jetsam=0 reason=0:0
+UserlogsmokePASS80 inclsharedIOSurface. Thus firsttestNOWconfirmedactualexit0,
+controller isSIGKILLed byJETSAMidle-exit, cannotlaunchtriangle/EAGL. ActualXNU
+bsd/sys/reason.h OS_REASON_JETSAM=1, bsd/sys/kern_memorystatus.h
+JETSAM_REASON_MEMORY_IDLE_EXIT=9. kill_idle_exit_proc selectsidlecleanprocess
+withP_DIRTY_ALLOW_IDLE_EXIT andwithoutP_DIRTY_IS_DIRTY orTERMINATED afterdeadline.
+This isdirectevidenceforthisboot, notinferenceofspawn/kqueue/HFSdeadlock or
+GPUhang. PriorlogI/Osampleswereincomplete; notestablishedrootcause.
+Nexttargetedfix: controller mustholdactive/transaction stateforwholetestsequence,
+releaseoncompletion. Verify libproc/vproc ABIinactual20H392 beforechoosing
+proc_set_dirty orvproc/os_transaction assertion; doNOTgloballydisablejetsam.
+Currentjobplist lacksEnablePressuredExit/EnableTransactions keys; doNOTassume
+falsealonefixesitwithoutlaunchdbehaviorcheck. Kerneltracev50alreadyinstalled,
+no newkernelfixneededunlessevidence. Preserveactualpixel/exit0/samebootgate.
+NoMesa/EAGL/CAaccelerationproof. CurrentphoneTWRP, no writes/reboot/CI/codechanges
+thisresultsread. Recovery/dtbo/rootfsunchanged.
+
 V50 DIAGNOSTIC KERNEL INSTALLED / REBOOT COMMANDED (2026-12-06): user said
 "готово". Run47570074061 SUCCESS exact0f50fc6a11083175432dbefe2a5be41c29f1821f;
 allkernel/nativechecksPASS includingnewlifecycle andsampler. Downloaded ONLY
