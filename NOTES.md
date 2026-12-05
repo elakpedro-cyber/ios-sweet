@@ -4,7 +4,44 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V45 COMPLETE PACKAGE READY / NOT INSTALLED: run47518884695 BOTH build and
+V45 INSTALLED / REBOOT COMMANDED (2026-12-05): approved rootfs+boot+start
+completed. Fresh local overlay /home/hadirpc/lemon-gpu-v45-phone-v2.qcow2
+checkpointed exact audited already-applied journal BEFORE fsck/mount. All8
+files match artifact hashes; final fsck(-fn) volume OK; exact checkpoint
+header verified again BEFORE export. Bundle research/gpu-v45-phone-update-v2:
+149 ranges/21008384bytes, before SHA59743819521c1ed8a4195c8b74a9af5953af8cf116badcb71f3b2dbe17e1b2d4,
+after SHAe60f92179e5230c8368d0233f88e3796792224554bad7ed79ce0abc7e21e7dd9.
+research/install_gpu_v45_v2.py --flash validated all original preimages,
+protected hashes, exported checkpoint header; wrote/readback every range,
+then rechecked ALL149 hashes. Phone journal start=end=0xdca00 confirmed.
+research/flash_v45.py also requires empty journal before boot write. Boot
+prefix17088512bytes SHA107ccecd87078b3a57bd54eebc319325c1934dd97d07e59b1259935175bd1bb5,
+FULL boot SHA755276599e6ccb4042a84a0234b1075995ea0d97fa834832450d13895e41a37c.
+Recovery/dtbo hashes unchanged; userdata outside16GiB untouched. Sent adb
+reboot successfully. Phone screen and real Mesa/EAGL results NOT YET KNOWN.
+Wait up to8min for bounded GPU check pipeline; all-pass enables sameboot
+marker then restarts backboardd once. Do NOT claim acceleration yet. Next:
+ask screen/result; on returnTWRP read persisted kernel tail AND
+/private/var/mobile/lemon-gpu-check.log via readonlyNBD/guestfish. Preserve
+rootfs and all rollback bundles; a new boot must use new FULLboot hash above.
+No Actions run launched in this installation turn. Earlier failed attempt
+and exact rollback retained below as historical context.
+
+HISTORICAL V45 INSTALL RECOVERY (2026-12-05): user approved rootfs+boot+start. First
+148-range rootfs install/readback passed but final empty-journal guard FAILED;
+boot was NOT flashed/rebooted. Exact148 original ranges restored and verified
+(research/v45-rollback-result.txt); protected v44 boot/recovery/dtbo unchanged.
+Linux fsck DOES NOT replay this Apple journal; earlier "fsck replayed" below
+is incorrect. Readonly audit of original journal: offset0x82000,size0x800000,
+wrapped start0x520800/end0xdca00,16 block lists/502 blocks/1792 latest home
+sectors. Header+block-list+nonzero payload checksums and sequence verified;
+ALL latest committed sectors already match home disk (68 coalesced reads).
+Kernel journal replay returns immediately for start==end. Prepared LOCAL
+checkpoint header only, no phone journal write; rebuilding fresh v2 overlay
+with checkpoint BEFORE fsck/mount and an empty-journal export guard.
+Original bundle and original qcow2 retained. DO NOT boot until v2 succeeds.
+
+HISTORICAL V45 COMPLETE PACKAGE READY / NOT INSTALLED: run47518884695 BOTH build and
 gpu-userspace SUCCESS on b4966966854c6a382a805e71a9367a99ed57e677. Downloaded
 kernel artifact15932248047 (67041368bytes,ZIP SHA13b05ae6e6c5ac548f96db388870de20ff15b3e44523f90b0e6f22e87c1584a4)
 and userspace15932815234 (5332666bytes,SHA4b98ed33b750235eae59a7169f332e71536bde1ebcab9ee9f8320178ea15cebd).
