@@ -4,6 +4,23 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V49 PHONE LOGS READ (2026-12-06): user returnedTWRP afterwait. Readonlykernel
+research/lemon-v49-log.bin/.txt 170256bytes flush31, userspacev49-phone-logs.
+NEW UUID D7D97FD2-CC99-4DA7-8AC8-3C0E51D23A0A. Controllerlogonlystart/UUID/
+stagebeginlemon-gpu-smoke. No spawnreturned, smokeexec/PASS, triangle/eagl,
+ready marker orfinalstatus observed. Unlikev48, firsttestexecutionNOTconfirmed.
+SixSMPsamples0..5: controller80 onlysample0, actualstacktiny_malloc_should_clear
+via__setenv_locked; research/v49-symbols.txt. This wasbeforestagebeginbecause
+setenvinmain precedesrun. Cannot inferlaterfsync/spawnstallfromthatearlierPC.
+AbsencefromlatersamplesNOTproventermination: samplerusesNOWAITTRANS andmay
+skiptransitioningprocs. Midstageunsyncedlinesmaybelostafterforcedreset, but
+no kernelchildexec either. No capturedpanic/CRASHSpringBoard, sameSpringBoard26.
+Explicitdisplayoffpresent. Noevidencev49advancedGPUchain; doNOTclaimfixedI/O
+orclearkernelwaitcause. Nextdiagnosisneedsactualpoststagebegincontrolflow/
+kerneltransitionstate instead ofguessingfromabsence. Preservev48actualsmoke
+PASS80 aspriorhardwareproof, notcurrentbootresult. No phonewrites/reboot/CI
+orcodechangesduringlogreading. CurrentphoneTWRP, v49runner/v46boot.
+
 README UPDATED (2026-12-06): user requested readableprojectstatus whilev49
 phonebootruns. AddedRussianRedmi9TNFCoverview/status/limits/v48actualproof/
 v49pendinglogs/realGPUtestgates andPixel3userspacepath. Originalsweetdocs kept
