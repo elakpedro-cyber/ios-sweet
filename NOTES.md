@@ -4,7 +4,39 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V45D SPAWN RETURN CONFIRMED / V45E SAMPLER BOOT STARTED (2026-12-05):
+V45E RESULTS READ / NO USABLE STACKS (2026-12-05): user returnedTWRP
+following sampler boot. Read ONLY this turn; no new boot/rootfs writes,
+reboot or Actions. Saved research/lemon-v45e-log.bin/.txt (130934ringbytes,
+flush13) and research/v45e-phone-logs. Correct new sampler bootargs confirmed.
+Kernel logs exec lemon-gpu-check, NO exec lemon-gpu-smoke. SMP --- sample0
+appears, but ZERO SMP task headers/thread traces for selected names. Do NOT
+claim waitpid/sleep/exit stack identified. Runner log contains PREVIOUSv45d
+UUID36B0236F-22C0-4D6C-A38B-166BBADDA6F1, so not a fresh result and must not
+be treated as current smokePASS. No ready marker. This boot may have exited
+before log initialization (main currently returns silently on bootargs/session
+sysctl failure or disabled flag) or stalled before it; not distinguished.
+Readonly journal audit research/v45e-journal-audit:17lists/550blocks/1928latest
+sectors/72ranges ALL match disk, CRC/sequence valid; no unapplied committed
+metadata hiding new log. LOCAL checkpoint header saved only, NOT phonewritten.
+Sampler source weakness found: sweet_sample_thread uses proc_iterate with
+PROC_ALLPROCLIST, no prefilter/PROC_NOWAITTRANS. kern_proc.c proc_iterate calls
+proc_transwait on EVERY collected process BEFORE sweet_sample_proc tests its
+name. Thus sampler can stall behind an unrelated exec transition; this is a
+source-supported possibility, NOT a proven reason for missing traces. Also
+selected process could have exited before90s sample. proc_name uses p_comm;
+MAXCOMLEN16 accommodates both15-char target names, so no truncation issue.
+Next diagnostic changes should cover ALL early controller returns with raw
+startup/error logs (current file opens only AFTER bothsysctls), and make sampler
+prefilter desired processes before waiting on unrelated transitions. Avoid
+another unsupported assertion that spawn/stdio fix alone solved whole chain.
+Phone staysTWRP withv45e FULLboot f476e7ddd7af2a8514f76670882cafaebe54d7a3d00c3045452dafd081279926;
+runner stillv45d SHA3bf632eb2039dcecedb766ee10f1c3f1f103b214a464add8e1183ef7bee37673.
+No fix/source modifications prepared in this log-reading turn. Preserve
+all oldlogs, use v45e guardhash for futureflash and freshjournal/COW if editing
+rootfs offline. First prerequisite remains a fresh current-boot controller
+log/usable process trace; not more GPU command/register changes.
+
+HISTORICAL V45D SPAWN RETURN CONFIRMED / V45E SAMPLER BOOT STARTED (2026-12-05):
 user returnedTWRP after test. Saved research/lemon-v45d-log.bin/.txt (144039
 ring bytes,flush29) +research/v45d-phone-logs. UUID36B0236F-22C0-4D6C-A38B-166BBADDA6F1.
 NEW RAWLOG: spawnreturned rc0 PID107, spawnedPID107, resumedPID107, childBEGIN,
