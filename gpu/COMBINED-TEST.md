@@ -57,8 +57,11 @@ after each record and opened
 before boot-argument/session queries so early errors cannot leave an old log
 looking current. Stage budgets are120/180/180 seconds, plus30 seconds for the
 optional styling check; these are failure limits, not expected execution times.
-Darwin uses suspended spawn, a process-exit `kqueue` event, monotonic deadlines
-and actual exit-status checks. It does not call `sleep` in the supervisor.
+Darwin uses ordinary spawn, a process-exit `kqueue` event, monotonic deadlines
+and actual exit-status checks. The diagnostic START_SUSPENDED/SIGCONT path
+prevented the test from reaching exec on the phone and is no longer used.
+The supervisor checks waitpid before waiting for an event and tolerates ESRCH
+when an already-exited child cannot be registered, so fast exits are not lost. It does not call `sleep` in the supervisor.
 A blocked kernel syscall can still prevent progress: use logs rather than
 interpreting a black screen as a running test. Without `lemonmesa=1`, the
 runner logs that it is disabled and no GPU renderer environment is injected.

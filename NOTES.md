@@ -4,6 +4,19 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V48 ORDINARY-SPAWN WORKAROUND PREPARED (2026-12-05): user requested fix.
+Evidence: unsuspendedv45c actuallyexecuted smoke/PASS, whereas suspendedv47
+parent sampled in___posix_spawn and childmh0/noexec. This supports removing
+START_SUSPENDED diagnostic; does NOT establish exactkerneldeadlockcause.
+Runner nowordinaryposix_spawn NULLattributes, noSIGCONT. Keepsactualexitstatus,
+monotonicdeadline, nativeDarwinkqueue and durablelogs. waitpid WNOHANG runs
+beforeeventwait, acceptsESRCH when fastchildalreadyexited beforewatchregistration;
+never fabricatesGPUresults/marker. Added24rapidchildexits toactualsourcehosttests.
+Local C11WallWextraWerrorASanUBSan success/nonzero/signal/missing/timeout and
+25actualchildexecutions passed. NativeDarwintests/iOScompile awaitshortCI.
+NoGPU/kernelchanges; onlyrunnerneedsupdatingonphone afterverifiedartifact.
+No phonewrites/reboot. Push ONEshortCI andstop perstandinguserpreference.
+
 V47 PHONE LOGS ANALYZED (2026-12-05): user saw clocks then gradualfade,
 returned TWRP. Readonly dump research/lemon-v47-log.bin/.txt (157249bytes,
 flush17), research/v47-phone-logs controller/UI/inventory. New controller UUID

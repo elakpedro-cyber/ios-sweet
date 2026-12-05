@@ -36,6 +36,7 @@ int main(void) {
     char *timeout[]={"/bin/sleep","10",NULL};
     if(run(ok,3)!=0 || run(bad,3)!=1 || run(sig,3)!=1 ||
        run(missing,3)!=1 || run(timeout,1)!=1)return 1;
+    for(unsigned i=0;i<24;i++)if(run(ok,3)!=0)return 1;
     while(waitpid(-1,NULL,WNOHANG)>0){}
     logmsg("PASS: success/nonzero/signal/spawn failure/timeout paths\n");
     return 0;
@@ -52,9 +53,7 @@ with tempfile.TemporaryDirectory() as directory:
     print(result.stdout, end='')
     assert 'status=0x700' in result.stdout and 'status=0xf' in result.stdout
     assert 'timed out; sending SIGKILL' in result.stdout
+    assert result.stdout.count('CHILD_REACHED') == 25
+    assert 'resumed pid=' not in result.stdout
     if sys.platform == 'darwin':
-        # The child cannot print until the parent has received and logged its PID.
-        assert result.stdout.index('spawned pid=') < result.stdout.index('CHILD_REACHED')
-        assert result.stdout.count('resumed pid=') == 4
-        assert result.stdout.count('exit event pid=') == 3
-        print('PASS: native Darwin suspended-child spawn and SIGCONT path')
+        print('PASS: native Darwin ordinary spawn, fast exits and actual child status')

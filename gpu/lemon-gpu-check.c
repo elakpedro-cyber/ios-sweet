@@ -45,18 +45,9 @@ static int run(char *const args[],unsigned seconds)
     if(clock_gettime(CLOCK_MONOTONIC,&started)) {
         logmsg("LEMON GPU CHECK: monotonic clock failed errno=%d\n",errno);return 1;
     }
-    posix_spawnattr_t attributes;
-    int error=posix_spawnattr_init(&attributes);
-    if(error){logmsg("LEMON GPU CHECK: spawnattr init failed %d\n",error);return 1;}
-#ifdef __APPLE__
-    /* Return to the supervisor before the test can execute or exit. */
-    error=posix_spawnattr_setflags(&attributes,POSIX_SPAWN_START_SUSPENDED);
-#endif
-    if(error){posix_spawnattr_destroy(&attributes);logmsg("LEMON GPU CHECK: spawnattr flags failed %d\n",error);return 1;}
     logmsg("LEMON GPU CHECK: running %s\n",args[0]);
-    error=posix_spawn(&pid,args[0],NULL,&attributes,args,environ);
+    int error=posix_spawn(&pid,args[0],NULL,NULL,args,environ);
     logmsg("LEMON GPU CHECK: spawn returned rc=%d pid=%d\n",error,pid);
-    posix_spawnattr_destroy(&attributes);
     if(error){logmsg("LEMON GPU CHECK: spawn failed %d\n",error);return 1;}
     if(pid<=0){logmsg("LEMON GPU CHECK: invalid child PID\n");return 1;}
     logmsg("LEMON GPU CHECK: spawned pid=%d timeout=%us\n",pid,seconds);
@@ -64,23 +55,35 @@ static int run(char *const args[],unsigned seconds)
     int queue=kqueue();
     struct kevent change,event;
     EV_SET(&change,(uintptr_t)pid,EVFILT_PROC,EV_ADD|EV_ENABLE|EV_ONESHOT,NOTE_EXIT,0,NULL);
-    if(queue<0 || kevent(queue,&change,1,NULL,0,NULL)<0) {
+    if(queue<0) {
         logmsg("LEMON GPU CHECK: exit watcher failed errno=%d\n",errno);
-        if(queue>=0)close(queue);
         kill(pid,SIGKILL);return 1;
     }
-    if(kill(pid,SIGCONT)) {
-        logmsg("LEMON GPU CHECK: resume pid=%d failed errno=%d\n",pid,errno);
+    if(kevent(queue,&change,1,NULL,0,NULL)<0 && errno!=ESRCH) {
+        logmsg("LEMON GPU CHECK: exit watcher failed errno=%d\n",errno);
         close(queue);kill(pid,SIGKILL);return 1;
     }
-    logmsg("LEMON GPU CHECK: resumed pid=%d\n",pid);
+    /* ESRCH is possible if an unsuspended child has already exited.
+     * waitpid below is authoritative, including when no event was installed. */
 #endif
     logmsg("LEMON GPU CHECK: entering wait pid=%d\n",pid);
     unsigned next_log=0;
-#ifdef __APPLE__
-    int exited=0;
-#endif
     for(;;) {
+        pid_t result=waitpid(pid,&status,WNOHANG);
+        if(result==pid) {
+#ifdef __APPLE__
+            close(queue);
+#endif
+            logmsg("LEMON GPU CHECK: pid=%d finished status=%#x\n",pid,status);
+            return !WIFEXITED(status) || WEXITSTATUS(status)!=0;
+        }
+        if(result<0 && errno!=EINTR) {
+            logmsg("LEMON GPU CHECK: pid=%d waitpid failed errno=%d\n",pid,errno);
+#ifdef __APPLE__
+            close(queue);
+#endif
+            return 1;
+        }
         if(clock_gettime(CLOCK_MONOTONIC,&now)) {
             logmsg("LEMON GPU CHECK: monotonic clock failed errno=%d\n",errno);break;
         }
@@ -97,30 +100,11 @@ static int run(char *const args[],unsigned seconds)
         if(ready<0 || (ready && (event.flags&EV_ERROR))) {
             logmsg("LEMON GPU CHECK: exit event failed errno=%d\n",errno);break;
         }
-        if(ready && event.filter==EVFILT_PROC && event.ident==(uintptr_t)pid && (event.fflags&NOTE_EXIT)) {
-            logmsg("LEMON GPU CHECK: exit event pid=%d\n",pid);exited=1;
-        }
-        if(!exited)continue;
+        if(ready && event.filter==EVFILT_PROC && event.ident==(uintptr_t)pid && (event.fflags&NOTE_EXIT))
+            logmsg("LEMON GPU CHECK: exit event pid=%d\n",pid);
 #else
         (void)poll(NULL,0,100);
 #endif
-        logmsg("LEMON GPU CHECK: reaping pid=%d\n",pid);
-        pid_t result=waitpid(pid,&status,WNOHANG);
-        logmsg("LEMON GPU CHECK: reap result=%d status=%#x\n",result,status);
-        if(result==pid) {
-#ifdef __APPLE__
-            close(queue);
-#endif
-            logmsg("LEMON GPU CHECK: pid=%d finished status=%#x\n",pid,status);
-            return !WIFEXITED(status) || WEXITSTATUS(status)!=0;
-        }
-        if(result<0 && errno!=EINTR) {
-            logmsg("LEMON GPU CHECK: pid=%d waitpid failed errno=%d\n",pid,errno);
-#ifdef __APPLE__
-            close(queue);
-#endif
-            return 1;
-        }
     }
 #ifdef __APPLE__
     close(queue);
