@@ -1,0 +1,36 @@
+name: lemon-gpu-check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [lemon-gpu-runner]
+    paths:
+      - gpu/lemon-gpu-check.c
+      - gpu/check-ios-binaries.py
+      - .github/workflows/gpu-check.yml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify iOS runner
+        run: |
+          mkdir -p gpu/out/runner
+          xcrun --sdk iphoneos clang -arch arm64 -mcpu=cortex-a53 -march=armv8-a+crypto -mno-outline-atomics \
+            -miphoneos-version-min=16.0 -O2 -Wall -Wextra -Werror \
+            gpu/lemon-gpu-check.c -o gpu/out/runner/lemon-gpu-check
+          codesign -f -s - --pagesize 4096 gpu/out/runner/lemon-gpu-check
+          python3 gpu/check-ios-binaries.py gpu/out/runner/lemon-gpu-check
+          (cd gpu/out/runner && shasum -a 256 lemon-gpu-check > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lemon-gpu-check
+          path: gpu/out/runner/
+          if-no-files-found: error
