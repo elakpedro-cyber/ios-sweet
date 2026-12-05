@@ -4,7 +4,34 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-GPU RUNNER ONLY CI QUEUED / INSTALL PENDING (2026-12-05): user said
+V45C DIAGNOSTIC RUNNER INSTALLED / REBOOT COMMANDED (2026-12-05): user
+asked "готово?" during authorized installation; run47531457219 SUCCESS for
+ac42d3e7c917d9b5812fed5d800798fe97cf41f8, build job17s. Artifact15937965743,
+ZIP3712bytes SHA0ee05803523cff9fdc7ad50caf8af0bf00ed3f6c1d1843bd531d24a52355d666;
+runner SHA7c149e73bb8ea3dd7625dd75786b80dc4f3be9e9b13c666f930059ff97851b14.
+Saved research/v45c-runner; ZIP digest/size/member whitelist/manifest checked;
+local check-ios-binaries.py passed plainarm64/iOS16/4KiB SHA256 slots/bounds.
+Phone TWRP connected. Fresh audit research/v45c-journal-audit:17lists/559blocks/
+1928 latest sectors/75 ranges already match home data. Fresh local COW
+/home/hadirpc/lemon-gpu-v45c-runner.qcow2 received audited checkpoint BEFORE
+fsck/mount. Pre/post fsck volume OK. Replaced only /usr/local/bin/lemon-gpu-check,
+root:wheel0755, oldSHA matched installedv45 and newSHA matches signedartifact.
+No new kernel/Mesa/library/launchd changes. Final local journal checkpoint
+header verified. Export research/gpu-v45c-runner-update:7ranges/28672bytes;
+after SHA77a0650382c4e38dac5625077e45a181ca231af16b021bb2b4fbf9d0c801000e. Exactbefore rollback retained.
+research/install_gpu_v45c_runner.py --flash validated all preimages/protected
+hashes/bundle checkpoint header; all7 written and re-read twice, protected
+boot/recovery/dtbo hashes unchanged. Journal start=end=0x6ac800. adb reboot
+returned0. Phone screen and runner stage/exit status NOT observed yet.
+Boot remainsv45 FULL SHA755276599e6ccb4042a84a0234b1075995ea0d97fa834832450d13895e41a37c.
+NEXT after user returnsTWRP: save NEW v45c kernel persist log +runner log via
+readonlyNBD/guestfish (don't overwritev45b). Look for spawnedPID, periodic
+polls, child status/errno/timeout and next-stage exec. No promise this logging
+update fixes CoreImage/nullGL crash or enables acceleration. No additional
+Actions triggered in installation turn. Current user has not supplied
+v45c phone results. Never reuse phone-backedCOW after boot.
+
+HISTORICAL GPU RUNNER ONLY CI QUEUED / INSTALL PENDING (2026-12-05): user said
 "установи" following diagnostic runner plan. No new native binary existed,
 so added .github/workflows/gpu-check.yml: build ONLY lemon-gpu-check with
 Xcode16.4/iPhoneOS arm64 A53/iOS16 flags,4KiB codesign +existing slot/platform
