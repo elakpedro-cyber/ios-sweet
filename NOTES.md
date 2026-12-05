@@ -4,6 +4,16 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V43 FLASHED AND REBOOT REQUESTED: user answered "да" to explicit flash AND
+start question. research/flash_v43.py passed previous full v42 boot SHA,
+target/size, exact image SHA/size, recovery/dtbo guards; wrote17088512bytes/
+4172blocks, readback prefix matches49484655957fe2a075d6d4e231575b893dfd1930b672bcf5c56c8b7cdacb4a66.
+New full boot SHA b9811dc2997fab8b48688fb9cde5084c416d259fa44ab1a701fcb3ef423c0527.
+Recovery/dtbo unchanged, no userdata write. adb reboot returned0. Await
+hardware observation (panic photo if any; otherwise clock screen plus2-3min,
+then TWRP/log extraction). No proven PAS/draw result yet. Private flash result
+research/v43-flash-result.txt. No Actions launched this turn.
+
 V43 READY, NOT FLASHED: run47509247451 SUCCESS on exact SHA
 e4bc0dfc441ab8d1d5aa2c5633ab9fcd2a6c12c4, all steps passed including actual
 cache-sync width test. xnu-kernel artifact15928651196 ZIP66994355bytes/digest
