@@ -4,6 +4,12 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+README UPDATED (2026-12-06): user requested readableprojectstatus whilev49
+phonebootruns. AddedRussianRedmi9TNFCoverview/status/limits/v48actualproof/
+v49pendinglogs/realGPUtestgates andPixel3userspacepath. Originalsweetdocs kept
+below explicitdifferentdeviceheading, sohardwarekeys/20fps/unflashedbootclaims
+arenotmisrepresentedforlemon. No phoneactions/CI/codechanges. Documentationonly.
+
 V49 RUNNER INSTALLED / REBOOT COMMANDED (2026-12-06): user said "готово".
 Run47568531617 SUCCESS exact9fa481f937da840b1f99a042b52c69555fa032a7.
 NativeDarwin ordinaryspawn/25fastchildren/status/errors/timeout and countedfsync
