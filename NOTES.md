@@ -4,6 +4,26 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V51 IDLE-EXIT RUNNER INSTALLED / REBOOT COMMANDED (2026-12-06): user said
+"готово". Run47572714868 SUCCESS exactdd9639d178f38b157697d7a0c020906bf13364d3.
+NativeDarwin mockguard/realprocesscontrol/flushcounts checks andactualiOSSDKlink
+PASS. Download research/v51-userspace all3SHAverified/runnerplainarm64iOS16/
+all4KiBcodeslotsverified. UIbinariesunchangedv47; installedONLYrunner SHA
+8360157aa30b0d7bcade346993854c966160d1c12d316a4355bc9d92b740eaf4.
+Freshjournal17transactions/1512latesthome sectorsALLalreadyondisk. Freshlocal
+qcow2checkpoint, fsckpre/postOK, cachedlaunchdunchanged. Bundle
+research/gpu-v51-phone-update 9ranges/40960bytes,
+afterSHA e270e2a842b5fd2944c362546a93a003c17156d3232283c9184b6b03b8989d5b.
+Installer checked everypreimage/protectedhash, wrote/readbackall9 andrechecked;
+phonejournalstart=end0x636800. Boot94ce522bb26618ea478a78d7e0f03cb81dcdb75fd9836086a945b85717d27288,
+recovery/dtbo unchanged. Userspacev51/v50kernel; adb reboot returned0.
+No newCI/kernelthisturn. Give~6minfromreboot foractualtestchain, thenTWRP.
+NextreadNEWcontroller/kernelring: guardrc/held/flags, parentidleexitabsence,
+smokeactualexit0, triangle/EAGLpixels/exit0, samebootready andbackboarddrestart.
+Sixminutes isobservationwindow, NOTguaranteedfullchaincompletion; budgets
+120+180+180+30+15s plusstartup canexceedthatiftestsapproachdeadlines.
+NoMesa/EAGL/CAaccelerationproofyet; automaticactivationONLYonallrealtestgates.
+
 V51 SHORT CI STARTED: run47572714868 in_progress exact
 dd9639d178f38b157697d7a0c020906bf13364d3 fork/lemon-gpu-runner.
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47572714868
