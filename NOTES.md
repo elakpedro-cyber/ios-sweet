@@ -4,6 +4,31 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V51 RESULTS / V52 MESA COMMAND FIX PREPARED (2026-12-06): user returnedTWRP.
+Readonlyv51 kernelring175581bytes flush36 +v51-phone-logs. NEWUUID
+A08CF344-C03F-4556-B3C4-550DEE7833A3. Guardrc0 held1 flags7; parent80 SURVIVED
+alltests andnormalexit1(noidleexit). Smoke242 PASS80+actualexit0. Mesa246
+realexec, FD610/OpenGLES3.2Mesa26.3.1; shadercompile/link1636.53ms,
+clear/draw/read478.24ms butSUBMITselector46 EINVAL. 14BOs/2commands, bothIBs
+inBO11 offsets32768/131072 size1020/304. 65536wrongpixels/red0, actualexit1.
+EAGLcorrectlynotrun; CIstyling266PASSactualexit0; rendererremainssoftware/no
+ready marker. Thus idle-exitfixCONFIRMED andMesa executionreached, NOTGPUrender.
+Pinned MesaarchiveSHAverifiedlocal, extractedsource research/v51-mesa-source.
+Sourcelevelincompatibility: msm_ringbuffer_sp allocatesuninitializedcmdsVLA,
+setsfieldsincludingnr_relocs0 BUT neverinitializesunionrelocs/iova. Actual
+LemonGPU::submit rejectsnonzero relocs_or_iova evenwithnr_relocs0. Phonev51log
+omitsfield, so cannotclaimthiswasprovenexactrejectioncause. Patch0006 zeroes
+entirecmdtablebeforefillingfields; preserveskernelstrictvalidation/VM_BIND
+policy. Addsfailedsubmitflags/queue/pad/synccounts/stride +commandpad/nr_relocs/
+relocsptrdiagnostics tofindotherrejectsnextboot. No syntheticpixels/marker.
+Extendedactualkernelhosttest withpoisonedunusedrelocsptr=>reject; testsPASS
+ASanUBSan. patchdryrunagainstactualpinnedsourcePASS. NativeMesa/iOScompile
+pending. Newgpu-mesa.yml reusesexistingGPUuserspacebuildjob ONLY(noXNU),
+branchlemon-gpu-mesa. No phonewrites/rebootthisturn. PushONEuserspacebuild,
+thenstopperstandingpreference. Nextartifactneedsblueglchanged, checkallfiles
+againstinstalledv51; installonlychangedbinaries usingfreshjournal/localCOW and
+v50fullboot94ce522bguard. Kernelv50 andidleguardv51 retained. NoGUIaccelproof.
+
 V51 IDLE-EXIT RUNNER INSTALLED / REBOOT COMMANDED (2026-12-06): user said
 "готово". Run47572714868 SUCCESS exactdd9639d178f38b157697d7a0c020906bf13364d3.
 NativeDarwin mockguard/realprocesscontrol/flushcounts checks andactualiOSSDKlink

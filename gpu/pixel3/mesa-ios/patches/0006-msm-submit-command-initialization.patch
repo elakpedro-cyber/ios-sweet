@@ -1,0 +1,32 @@
+--- a/src/freedreno/drm/msm/msm_ringbuffer_sp.c
++++ b/src/freedreno/drm/msm/msm_ringbuffer_sp.c
+@@ -41,6 +41,8 @@
+    }
+ 
+    struct drm_msm_gem_submit_cmd cmds[nr_cmds];
++   /* The Darwin transport validates even the unused relocation pointer. */
++   memset(cmds, 0, sizeof(cmds));
+ 
+    unsigned cmd_idx = 0;
+ 
+--- a/src/freedreno/drm/msm/msm_priv.h
++++ b/src/freedreno/drm/msm/msm_priv.h
+@@ -70,6 +70,9 @@
+    unsigned nr_bos = fd_dbg() ? req->nr_bos : MIN2(req->nr_bos, 32);
+ 
+    ERROR_MSG("  nr_bos=%u, nr_cmds=%u", req->nr_bos, req->nr_cmds);
++   ERROR_MSG("  flags=%#x queue=%u pad=%u syncs=%u/%u stride=%u",
++             req->flags, req->queueid, req->pad, req->nr_in_syncobjs,
++             req->nr_out_syncobjs, req->syncobj_stride);
+    for (unsigned i = 0; i < nr_bos; i++) {
+       struct drm_msm_gem_submit_bo *bos = U642VOID(req->bos);
+       struct drm_msm_gem_submit_bo *bo = &bos[i];
+@@ -83,6 +86,8 @@
+       struct drm_msm_gem_submit_reloc *relocs = U642VOID(cmd->relocs);
+       ERROR_MSG("  cmd[%d]: type=%u, submit_idx=%u, submit_offset=%u, size=%u",
+                 i, cmd->type, cmd->submit_idx, cmd->submit_offset, cmd->size);
++      ERROR_MSG("    pad=%u nr_relocs=%u relocs=%" PRIx64,
++                cmd->pad, cmd->nr_relocs, (uint64_t)cmd->relocs);
+       for (unsigned j = 0; j < cmd->nr_relocs; j++) {
+          struct drm_msm_gem_submit_reloc *r = &relocs[j];
+          ERROR_MSG(

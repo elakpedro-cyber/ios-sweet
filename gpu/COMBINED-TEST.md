@@ -98,3 +98,13 @@ The opt-in dyld policy applies only to backboardd and the three GPU test
 programs. Its syscall90 argument shape was checked against the local20H392
 libamfi implementation. Other requests retain the missing-policy result.
 Dyld output flags follow [Apple's dyld source](https://github.com/apple-oss-distributions/dyld/blob/main/dyld/DyldProcessConfig.cpp).
+
+The Redmi v51 run confirmed the idle-exit guard (`held=1`, flags`0x7`) and
+successful smoke-test exit. Mesa identified FD610 and compiled shaders, but its
+first submit was rejected with EINVAL; all65536 test pixels were wrong.
+The pinned Mesa softpin backend left the unused relocation pointer uninitialized
+when `nr_relocs=0`, which conflicts with the kernel's strict request validator.
+Patch0006 zero-initializes the command table and adds error-field diagnostics.
+This addresses a source-level incompatibility; the exact rejected field in the
+v51 phone packet was not logged. The next phone result is still required.
+The separate `gpu-mesa.yml` workflow builds the userspace package without XNU.

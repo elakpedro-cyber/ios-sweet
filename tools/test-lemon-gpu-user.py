@@ -172,6 +172,7 @@ int main(){
     unsigned previous=calls;
     cmd.submit_offset=4092;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);cmd.submit_offset=0;
     cmd.nr_relocs=1;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);cmd.nr_relocs=0;
+    cmd.relocs_or_iova=0xa5a5a5a5a5a5a5a5ull;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);cmd.relocs_or_iova=0;
     cmd.size=0;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);cmd.size=16;
     cmd.submit_idx=2;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);cmd.submit_idx=0;
     bos[0].handle=255;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);bos[0].handle=ib.handle;

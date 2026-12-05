@@ -1,0 +1,54 @@
+name: lemon-gpu-mesa
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [lemon-gpu-mesa]
+    paths:
+      - gpu/**
+      - .github/workflows/gpu-mesa.yml
+
+permissions:
+  contents: read
+
+jobs:
+  gpu-userspace:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare GPU build tools
+        run: |
+          test -d /Applications/Xcode_16.4.app/Contents/Developer
+          echo 'DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer' >> "$GITHUB_ENV"
+          brew install bison flex python
+          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
+          echo "PYTHON=$(brew --prefix)/bin/python3" >> "$GITHUB_ENV"
+      - name: Cache Mesa sources and compiler outputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            gpu/pixel3/mesa-ios/dl
+            gpu/pixel3/mesa-ios/build
+          key: mesa-26.3.1-xcode16.4-${{ runner.arch }}-${{ hashFiles('gpu/pixel3/mesa-ios/build-mesa-ios.sh', 'gpu/pixel3/mesa-ios/patches/**') }}
+          restore-keys: |
+            mesa-26.3.1-xcode16.4-${{ runner.arch }}-
+      - name: Build Mesa and IOSurface renderer package
+        run: bash gpu/build-lemon.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lemon-gpu-userspace
+          path: gpu/out/
+          if-no-files-found: error
+      - name: Collect GPU build logs
+        if: always()
+        run: |
+          mkdir -p gpu-build-logs
+          find gpu/pixel3 -type f \( -name '*.log' -o -name 'meson-log.txt' \) -exec cp {} gpu-build-logs/ \;
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lemon-gpu-build-logs
+          path: gpu-build-logs/
+          if-no-files-found: ignore
