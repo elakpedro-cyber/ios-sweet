@@ -4,6 +4,23 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V43 READY, NOT FLASHED: run47509247451 SUCCESS on exact SHA
+e4bc0dfc441ab8d1d5aa2c5633ab9fcd2a6c12c4, all steps passed including actual
+cache-sync width test. xnu-kernel artifact15928651196 ZIP66994355bytes/digest
+b10378d6a063e67100c36ded9598e382dfd225de3716c74a5a283685e5e1dae3 verified;
+kernel/SHA256SUMS extracted to xnu/out-gpu-stage1-v43-kernel; kernel SHA
+c0acad16336afb1f9e34e52da746c54cd52f0a83c993dcf1701debca4f023978.
+research/build_gpu_stage1_v43_boot.py built
+shim/out/lemon-gpu-stage1-v43/boot-lemon-gpu-stage1-v43.img,17088512bytes,
+4172blocks, SHA49484655957fe2a075d6d4e231575b893dfd1930b672bcf5c56c8b7cdacb4a66.
+New kernel markers, stock firmware, header/payload/RAM/loader/DTB checks pass;
+same5CPUs/30Hz/touch/mode8. Actual hardware fix/PAS/draw still unverified.
+Phone confirmed recovery, /dev/block/sde49/134217728, current full v42 boot
+c435a4f719e854d03b73d208035ab7ef7f6e694bf7a39398e7addee75452dcfa,
+recovery/dtbo hashes unchanged. No writes/reboot. Prepared guarded private
+research/flash_v43.py; NOT executed. Need fresh user approval to flash AND
+start, then inspect panic photo or persistent log after2-3minutes/return TWRP.
+
 V42 PANIC ROOT CAUSE / V43 FIX PREPARED: user photo shows
 phystokv_range: Illegal PA0x2dbf000 with RAM base0x100000000/size0x2fe00000.
 Returned TWRP, read-only research/read_v42_log.py read log tail successfully,
