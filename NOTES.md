@@ -4,6 +4,23 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V44 READY, NOT FLASHED: run47512498182 SUCCESS, all steps passed, exact
+SHA36b2f14f3c2edbf6f42f62933d14738a6d2f298f. Kernel artifact15929428895
+ZIP67025464bytes/digest d692efa58e49df09be3bda2729ab145342fcb806814096f39107bc43872125f1
+verified, extracted only kernel/SHA256SUMS; kernel manifest SHA matches
+552d3c5027db2db1f6382b35a5e6a057b2de09e31ef7ee9d1ae1493673e160ff.
+Built shim/out/lemon-gpu-stage1-v44/boot-lemon-gpu-stage1-v44.img,
+17088512bytes/4172blocks, SHA5a1e732b0c0c2aadb2ae117e8287442b8aa1ec396335416560b0d143f144d6e0.
+New USER/IB selftest markers, stock firmware, header/payload/RAM/loader/DTB
+checks PASS,5CPUs/30Hz/touch/mode8 unchanged. No real new API result yet.
+Prepared guarded research/flash_v44.py; NOT executed. Read-only phone checks:
+recovery, boot/dev/sde49/134217728, prior full v43 boot
+b9811dc2997fab8b48688fb9cde5084c416d259fa44ab1a701fcb3ef423c0527;
+recovery/dtbo unchanged. No writes/reboot. Await fresh approval for flash AND
+start, then run2-3minutes after clocks and return TWRP/read_v44_log.py; verify
+new log USER tables/BOs/selftest80/PASS/publication, faults/cleanup if failed.
+SpringBoard ignored per user; no UI acceleration or rootfs changes.
+
 V44 DEVELOPMENT MSM API PREPARED: user explicitly said ignore SpringBoard,
 continue GPU work. No SpringBoard analysis/changes, no phone I/O. Patch0046
 (DXB0127) extends CP backend and LemonGPU service. Exact existing Pixel3 MIT
