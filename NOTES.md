@@ -4,6 +4,15 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+Run47502064554 FAILED at Build: stage1.c lacked declarations of
+pmap_set_cache_attributes and pmap_cache_attributes in BSD's exported pmap.h.
+Checked original osfmk/vm/pmap.h and ARM implementations: void(ppnum_t,
+unsigned int) and unsigned int(ppnum_t). Added matching private externs,
+as already used for pmap_find_phys. No other compiler errors in full log
+research/v42-retry-ci-failed.txt. Actual stage1 ASan/UBSan and real SMCCC
+ARMv8.0 compile pass again; patch/ADT packaging checks pass. No phone I/O,
+no boot prepared. Commit/push correction once and stop after recording CI.
+
 Run47500387029 FAILED at Build: stage1.c and CP.c could not resolve
 <bsd/dev/lemon_gpu_stage1.h>. The header is local to both sources, so changed
 both includes to "lemon_gpu_stage1.h" and adjusted host include stripping.

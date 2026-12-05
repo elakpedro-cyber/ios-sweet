@@ -185,7 +185,7 @@
 +iokit/Kernel/arm/LemonGPU.cpp			optional iokitcpp
 --- /dev/null
 +++ b/bsd/dev/lemon_gpu_stage1.c
-@@ -0,0 +1,239 @@
+@@ -0,0 +1,242 @@
 +/* A610 protected-mode transition and fixed offscreen 2D proof.
 + * Linux qcom_scm/mdt_loader and Mesa25.0.7 fd6_blitter/devices/XML.
 + * No direct SECVID_TRUST register write, no display-buffer mapping.
@@ -202,6 +202,9 @@
 +#include "lemon_gpu_stage1.h"
 +extern vm_offset_t ml_io_map(vm_offset_t, vm_size_t);
 +extern ppnum_t pmap_find_phys(pmap_t, addr64_t);
++/* Private VM declarations are omitted from BSD's exported pmap.h. */
++extern void pmap_set_cache_attributes(ppnum_t, unsigned int);
++extern unsigned int pmap_cache_attributes(ppnum_t);
 +
 +#define LZ_BASE 0x55a15000ull
 +#define LZ_RESERVED 0x2000u
