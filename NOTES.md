@@ -4,6 +4,13 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V46 QUICK NATIVE VALIDATION QUEUED: run47538862939 for
+1c8f9b783ff9122eaf4df64de0034abface738da, branchlemon-sampler-check.
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47538862939
+Confirmedqueued, stoppedafterlaunch peruserpreference. Awaitcompletionreport;
+no extra heavykernel/Mesa run, phoneuntouched. Originalv46build artifacts
+listedbelow remainmatchingruntimecode; onlyhosttestcompatibilitychanged.
+
 V46 CI FAILURE IS TEST-HARNESS MACOS COMPATIBILITY (2026-12-05): user
 reported "фейл". run47537686106 exactc8116a073904c6a84433f875ee1102769fe61a29:
 GPU-USERSPACE job145728680385 SUCCESS. Kernel actual Build SUCCESS and ALL
