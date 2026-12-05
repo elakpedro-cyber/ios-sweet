@@ -4,6 +4,20 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V47 THREE-FILE UPDATE INSTALLED / REBOOT COMMANDED (2026-12-05): user said
+"делай" after artifact verification. Fresh readonly journal audit:17transactions,
+1528 latest home sectors all already committed on disk; no unapplied sectors.
+Fresh LOCAL qcow2 only, HFS fsck before/after OK, cachedlaunchd unchanged,
+three signed files/root:wheel0755 verified. Changed-sector bundle
+research/gpu-v47-phone-update: 19ranges/102400bytes,
+afterSHA 90dfbd4eff48692af586c5dafb1474f58d5fad8658b3462d145afd2f33232311.
+Guarded installer checked every preimage, wrote and readback-verified ALL ranges,
+then rechecked whole bundle; boot8bcd6c48..., recovery and dtbo unchanged.
+Phone journal empty start=end0x5ca400. adb reboot returned successfully.
+No new kernel or Actions run. Await actual iOS UI/GPU outcome; never claim
+hardware acceleration from install. Next after observation: TWRP, fresh v47
+persistent ring/controller/UI logs; correlate new bootUUID and GPU test results.
+
 V47 ARTIFACT VERIFIED (2026-12-05): user requested checking only. Downloaded
 lemon-gpu-check from run47566193471 to research/v47-userspace; exact3file
 manifest, SHA256, plainarm64/iOS16, segmentbounds and every4KiB codeslot PASS.
