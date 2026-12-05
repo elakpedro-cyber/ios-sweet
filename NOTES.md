@@ -13,8 +13,11 @@ tarfile.extract/extractall explicitly disabled via sitecustomize and network
 tools blocked: all30 output files byte-identical to working baseline;
 duplicate/corrupt archive rejection and non-SWEET skip pass. Shell/YAML/
 workflow checks pass. No actual old Python runtime available locally; path
-uses long-established pathlib/tarfile APIs only. No phone I/O. Push once
-and stop after recording new Actions run.
+uses long-established pathlib/tarfile APIs only. No phone I/O.
+Pushed953cbf3e30290fee1f0a55bfb391842d3eead63e; run47507256919 confirmed
+in_progress for that SHA:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47507256919
+STOP after launch; wait for user completion report.
 
 BearSSL OFFLINE FIX: attempt2 of47504384746 also failed BEFORE compilation
 with upstream HTTP502/RPC disconnect. User requested fixing/removing download.
