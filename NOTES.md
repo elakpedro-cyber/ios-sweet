@@ -4,6 +4,47 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V45 COMPLETE PACKAGE READY / NOT INSTALLED: run47518884695 BOTH build and
+gpu-userspace SUCCESS on b4966966854c6a382a805e71a9367a99ed57e677. Downloaded
+kernel artifact15932248047 (67041368bytes,ZIP SHA13b05ae6e6c5ac548f96db388870de20ff15b3e44523f90b0e6f22e87c1584a4)
+and userspace15932815234 (5332666bytes,SHA4b98ed33b750235eae59a7169f332e71536bde1ebcab9ee9f8320178ea15cebd).
+ZIP size/digest and extracted manifests verified. Userspace under
+research/v45-userspace; all7 Mach-O files pass local4KiB SHA256 slot/platform/
+segment checks. Every dylib dependency path matches local20H392 cache
+metadata or delivered libraries (research/check_v45_framework_paths.py).
+Kernel SHA41e4e49e56080048367ee764ef190195efe31f238800e1230da1238a9b280002.
+Built shim/out/lemon-gpu-stage1-v45/boot-lemon-gpu-stage1-v45.img,
+17088512bytes/4172blocks, SHA107ccecd87078b3a57bd54eebc319325c1934dd97d07e59b1259935175bd1bb5.
+All markers/stock firmware/header/payload/RAM/loader/DTB checks pass;
+5CPUs/30Hz/touch/mode8 unchanged, new lemonmesa=1 enables staged pipeline.
+
+Phone readonly confirmed TWRP, userdata unmounted and no hfsplus recovery
+driver. Prepared LOCAL qcow2 backed by READONLY tools/lemon-adb-nbd.py,
+not a16GiB phone rewrite. First non-root guestfs failed due0600 /boot kernel;
+resumed as WSL root, same guarded overlay/backing. No phone writes. Local
+fsck replayed/repaired existing HFS hard-link metadata flags, then8 new files
+installed inside overlay only (all8 destinations absent on phone snapshot).
+Root/wheel ownership/libs+bins0755/plist0644, every file SHA matches artifact;
+final HFS fsck reports volume OK. Full log research/v45-phone-prepare-result.txt.
+Overlay /home/hadirpc/lemon-gpu-v45-phone.qcow2. Exported exact changed-sector
+rollback bundle research/gpu-v45-phone-update:148 ranges,21004288bytes,
+after SHA4f9b82b1c401115fe052923434becc29cfbb5c08268f718c60a01ac9f197dd2f;
+before.bin and manifest retained. All offsets confined to16GiB HFS image.
+
+Prepared research/install_gpu_v45.py (default NO FLASH; --flash writes only
+reviewed ranges), research/flash_v45.py (guarded boot, no reboot). Ran only
+installer default preflight: every current sector preimage and protected
+partition hash matches; local rollback verified; after.bin staged to
+/tmp/lemon-gpu-v45-update.bin with matching digest. READY NOT INSTALLED.
+Current full boot remains v44
+8203d803cca24b1260fda4d991c0dda4a48622428a7bd1d8afffc7787ce88cbe;
+recovery/dtbo unchanged. No userdata/boot writes or reboot, no new Actions.
+Await fresh explicit user approval for rootfs libraries/tests +v45 boot+start.
+After approval: install_gpu_v45.py --flash, guarded flash_v45.py, adb reboot
+ONLY if both verify. Let combined tests run up to8min; marker gates renderer,
+then TWRP/read persistent kernel log AND/private/var/mobile/lemon-gpu-check.log.
+Do not rerun overlay preparation over stale backing after phone boot.
+
 V45 FIRST CI PARTIAL: run47517197861 kernel build SUCCESS (all tests passed),
 gpu-userspace FAILED only while compiling new lemon-gpu-smoke.c: umbrella
 IOSurface/IOSurface.h absent from iPhoneOS18.5 SDK. Real Mesa26.3.1 bluegl
