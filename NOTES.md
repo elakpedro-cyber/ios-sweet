@@ -4,6 +4,15 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V54 USERSPACE-ONLY CI STARTED: run47578112520 in_progress exact
+32c2a788d0ccc8cd8d2af180b1f024b847cd37b1 fork/lemon-gpu-mesa.
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47578112520
+Stoppedafterlaunchperpreference. Includesminimalfullbuildsupervisorfix/checker
+from9ca3e43. PhoneTWRPv51minimalrunner+v52Mesa+v50kernel; no writes/reboot.
+Nextverifyallartifactsignatures+minimalrunnerdependencygate; compareinstalled
+v52manifest OVERRIDEmiminalrunner8360157a..., installONLYchangedfiles viafresh
+journal/COW/protectedboot94ce522bguard. Thenrealpixels/EAGL; neverforcemarker.
+
 V53 RESULTS / V54 READONLY SUBMIT FLAGS PREPARED (2026-12-06): user returned
 TWRP. Readonlykernelring research/lemon-v53-log.bin/.txt182292bytes flush41,
 v53-phone-logs. NEWUUID53DEB1B4-BADD-4150-8837-422A1378C2EF. Minimalrunnerguard
