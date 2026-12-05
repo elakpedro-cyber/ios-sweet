@@ -52,7 +52,7 @@ build_for() {
 	       [ -f "$BLUEGL" ] || { echo "no $BLUEGL: run HOST=1 mesa-ios/build-mesa-ios.sh first"; exit 1; } ;;
 	esac
 	mkdir -p "$OD"
-	local CC=(xcrun -sdk $SDKNAME clang -arch arm64 -mcpu=cortex-a53 -march=armv8-a+crypto -mno-outline-atomics $MINFLAG -O2 -g "${WARN[@]}" ${DEFS[@]+"${DEFS[@]}"})
+	local CC=(xcrun -sdk $SDKNAME clang -arch arm64 -mcpu=cortex-a53 -march=armv8-a+crypto -mno-outline-atomics -I"$MESA/build/sdk-headers" $MINFLAG -O2 -g "${WARN[@]}" ${DEFS[@]+"${DEFS[@]}"})
 
 	log "[$T] blueeagl.dylib"
 	"${CC[@]}" -fvisibility=hidden -dynamiclib -install_name $INST_E -current_version 1 -compatibility_version 1 \
@@ -73,7 +73,7 @@ build_for() {
 			-framework Foundation -framework IOSurface -framework CoreFoundation
 	fi
 	for f in blueeagl.dylib blueeagl-gl.dylib eagl-test; do
-		codesign -f -s - "$OD/$f" 2>/dev/null
+		codesign -f -s - --pagesize 4096 "$OD/$f" 2>/dev/null
 	done
 }
 

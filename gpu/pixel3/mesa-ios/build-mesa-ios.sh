@@ -23,7 +23,7 @@ H=$(cd "$(dirname "$0")" && pwd)
 VERSION=26.3.1
 SHA256=4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-15.4.0.app/Contents/Developer}
-PY=${PYTHON:-/opt/homebrew/bin/python3}
+PY=${PYTHON:-$(command -v python3)}
 MIN=16.0
 
 DL=$H/dl
@@ -31,6 +31,9 @@ B=$H/build
 M=$B/mesa-$VERSION              # patched source (never ref/mesa)
 O=$H/out
 mkdir -p "$DL" "$B" "$O"
+# iPhoneOS SDK exposes IOKit's library stub but may omit its public headers.
+mkdir -p "$B/sdk-headers"
+ln -sfn "$(xcrun -sdk macosx --show-sdk-path)/System/Library/Frameworks/IOKit.framework/Headers" "$B/sdk-headers/IOKit"
 
 log() { echo "build-mesa-ios: $*"; }
 
@@ -95,9 +98,9 @@ build_for() {
 	SDK=$(xcrun -sdk $SDKNAME --show-sdk-path)
 	{
 		echo "[binaries]"
-		echo "c = ['$TC/clang', '-arch', 'arm64', '-mcpu=cortex-a53', '-march=armv8-a+crypto', '-mno-outline-atomics', '-isysroot', '$SDK', '$MINFLAG']"
-		echo "cpp = ['$TC/clang++', '-arch', 'arm64', '-mcpu=cortex-a53', '-march=armv8-a+crypto', '-mno-outline-atomics', '-isysroot', '$SDK', '$MINFLAG']"
-		echo "objc = ['$TC/clang', '-arch', 'arm64', '-mcpu=cortex-a53', '-march=armv8-a+crypto', '-mno-outline-atomics', '-isysroot', '$SDK', '$MINFLAG']"
+		echo "c = ['$TC/clang', '-arch', 'arm64', '-mcpu=cortex-a53', '-march=armv8-a+crypto', '-mno-outline-atomics', '-I$B/sdk-headers', '-isysroot', '$SDK', '$MINFLAG']"
+		echo "cpp = ['$TC/clang++', '-arch', 'arm64', '-mcpu=cortex-a53', '-march=armv8-a+crypto', '-mno-outline-atomics', '-I$B/sdk-headers', '-isysroot', '$SDK', '$MINFLAG']"
+		echo "objc = ['$TC/clang', '-arch', 'arm64', '-mcpu=cortex-a53', '-march=armv8-a+crypto', '-mno-outline-atomics', '-I$B/sdk-headers', '-isysroot', '$SDK', '$MINFLAG']"
 		echo "ar = '$TC/ar'"
 		echo "strip = '$TC/strip'"
 		echo "pkg-config = 'false'"
@@ -140,8 +143,8 @@ build_for() {
 	log "[$T] ninja (${#LIBS[@]} static libraries)"
 	ninja -C "$BO" "${LIBS[@]}" > "$B/ninja-$T.log" || { tail -40 "$B/ninja-$T.log"; exit 1; }
 
-	local CC=(xcrun -sdk $SDKNAME clang -arch arm64 $MINFLAG)
-	local CXX=(xcrun -sdk $SDKNAME clang++ -arch arm64 $MINFLAG)
+	local CC=(xcrun -sdk $SDKNAME clang -arch arm64 -mcpu=cortex-a53 -march=armv8-a+crypto -mno-outline-atomics -I"$B/sdk-headers" $MINFLAG)
+	local CXX=(xcrun -sdk $SDKNAME clang++ -arch arm64 -mcpu=cortex-a53 -march=armv8-a+crypto -mno-outline-atomics -I"$B/sdk-headers" $MINFLAG)
 	# Mesa's own -D/-I set for the state tracker, so bluegl.c sees the same config as libmesa
 	python3 -I "$H/tools/mesa-cflags.py" "$BO" state_tracker/st_manager.c > "$OD/mesa-flags.rsp"
 	"${CC[@]}" -O2 -Wall -fvisibility=hidden @"$OD/mesa-flags.rsp" \
@@ -161,10 +164,10 @@ build_for() {
 		-exported_symbols_list "$OD/exports.txt" -o "$OD/bluegl-unstripped.dylib" "$OD/bluegl.o" \
 		${EXTRA_O[@]+"${EXTRA_O[@]}"} "${LIBS[@]/#/$BO/}" -framework IOKit -lz
 	xcrun strip -x -o "$OD/bluegl.dylib" "$OD/bluegl-unstripped.dylib"
-	codesign -f -s - "$OD/bluegl.dylib" 2>/dev/null
+	codesign -f -s - --pagesize 4096 "$OD/bluegl.dylib" 2>/dev/null
 	"${CC[@]}" -O2 -Wall -I"$M/include" -I"$H/frontend" "$H/test/gles-triangle.c" \
 		-o "$OD/gles-triangle" "$OD/bluegl.dylib" -Wl,-rpath,@executable_path
-	codesign -f -s - "$OD/gles-triangle" 2>/dev/null
+	codesign -f -s - --pagesize 4096 "$OD/gles-triangle" 2>/dev/null
 }
 
 build_for ios

@@ -1,0 +1,325 @@
+--- a/bsd/dev/lemon_gpu_cp.c
++++ b/bsd/dev/lemon_gpu_cp.c
+@@ -420,7 +420,7 @@
+ lemon_gpu_user_init(void)
+ {
+ 	if (lu.ready || lu.tables || !lc.kept || lc.stage1!=7 || !lu_idle()) return false;
+-	const unsigned size=33*4096; /* L2 +32 L3s, mapping only64MiB at0x40000000. */
++	const unsigned size=LEMON_GPU_USER_TABLE_PAGES*4096; /* L2 +64 L3s:128MiB at0x40000000. */
+ 	uint64_t *root=(uint64_t *)(lc.memory+LC_PT);
+ 	if (root[1] || kmem_alloc_contig(kernel_map,&lu.tables,size,PAGE_MASK,0,0,
+ 	    KMA_DATA|KMA_ZERO,VM_KERN_MEMORY_IOKIT)!=KERN_SUCCESS || !lu.tables) return false;
+@@ -430,7 +430,7 @@
+ 		valid=ptoa_64(pmap_find_phys(kernel_pmap,lu.tables+off))==lu.pa+off;
+ 	if (!valid) { kmem_free(kernel_map,lu.tables,size);lu.tables=0;return false; }
+ 	uint64_t *l2=(uint64_t *)lu.tables;
+-	for (unsigned i=0; i<32; i++) l2[i]=(lu.pa+4096*(i+1))|3;
++	for (unsigned i=0; i<LEMON_GPU_USER_TABLE_PAGES-1; i++) l2[i]=(lu.pa+4096*(i+1))|3;
+ 	clean_dcache64(lu.pa,size,TRUE);
+ 	__asm__ volatile("dsb sy" ::: "memory");
+ 	root[1]=lu.pa|3;
+@@ -446,8 +446,8 @@
+ bool
+ lemon_gpu_user_map(const uint64_t *pages, unsigned count, bool readonly, uint32_t *iova)
+ {
+-	if (!pages || !iova || !count || count>16384 || !lemon_gpu_user_healthy() ||
+-	    lu.pages>16384-count || !lu_idle()) return false;
++	if (!pages || !iova || !count || count>LEMON_GPU_USER_SIZE/4096 || !lemon_gpu_user_healthy() ||
++	    lu.pages>LEMON_GPU_USER_SIZE/4096-count || !lu_idle()) return false;
+ 	for (unsigned i=0; i<count; i++)
+ 		if (!pages[i] || (pages[i]&4095) || pages[i]>=(1ull<<36)) return false;
+ 	uint64_t *ptes=(uint64_t *)(lu.tables+4096);
+@@ -458,7 +458,7 @@
+ 	for (unsigned i=0; i<count; i++) ptes[lu.pages+i]=pages[i]|flags;
+ 	*iova=LEMON_GPU_USER_VA+lu.pages*4096;
+ 	lu.pages+=count;
+-	clean_dcache64(lu.pa,33*4096,TRUE);
++	clean_dcache64(lu.pa,LEMON_GPU_USER_TABLE_PAGES*4096,TRUE);
+ 	__asm__ volatile("dsb sy" ::: "memory");
+ 	if (!lc_tlb() || !lu_idle()) { lu.stopped=true;return false; }
+ 	return true;
+@@ -678,3 +678,4 @@
+ 	    halted,unrouted,disabled,restored,LC_SIZE);
+ }
+ #endif
++
+--- a/iokit/Kernel/arm/LemonGPU.cpp
++++ b/iokit/Kernel/arm/LemonGPU.cpp
+@@ -1,4 +1,4 @@
+-/* Development msm ABI; synchronous,64MiB shared GPU VA. No imports/UI hook.
++/* Development msm ABI; synchronous,128MiB shared GPU VA, wired BGRA IOSurfaces.
+  * Mapped BOs stay wired until reboot, including on close or GPU failure.
+  * Request layouts follow Pixel3's MIT blue_gpu_uapi.h; A610 backend is local.
+  */
+@@ -9,13 +9,15 @@
+ #include <IOKit/IOUserClient.h>
+ #include <IOKit/IOBufferMemoryDescriptor.h>
+ #include <sys/systm.h>
++#include <arm/caches_internal.h>
++#include "SweetSurface.h"
+ #include "blue_gpu_uapi.h"
+ #include "lemon_gpu_user.h"
+ extern "C" bool lemon_gpu_stage1_snapshot(uint32_t *, unsigned);
+ extern "C" bool LemonGPUStart(void);
+ static IOLock *userLock;
+ static bool userReady;
+-struct LemonBO { IOBufferMemoryDescriptor *memory; uint32_t iova, size, flags; };
++struct LemonBO { IOBufferMemoryDescriptor *memory; uint32_t iova, size, flags; SweetSurface *surface; bool cached; };
+ static LemonBO resident[256];
+ static unsigned residentCount, residentBytes;
+ 
+@@ -32,6 +34,8 @@
+ 	IOReturn externalMethod(uint32_t, IOExternalMethodArguments *, IOExternalMethodDispatch *, OSObject *, void *) override;
+ 	LemonBO *find(uint32_t h) { return h && h<=handles ? bos[h-1] : NULL; }
+ 	IOReturn create(blue_gpu_gem_new *);
++	IOReturn mapMemory(IOBufferMemoryDescriptor *, uint32_t, SweetSurface *, bool, uint32_t *);
++	IOReturn importSurface(blue_gpu_iosurface *);
+ 	IOReturn submit(blue_gpu_submit *, const blue_gpu_submit_bo *, const blue_gpu_submit_cmd *);
+ 	IOReturn request(uint32_t, void *);
+ 	bool test(void);
+@@ -64,26 +68,71 @@
+ 	IOBufferMemoryDescriptor *memory=IOBufferMemoryDescriptor::inTaskWithOptions(kernel_task,
+ 	    kIODirectionInOut|kIOMemoryKernelUserShared|kIOMapWriteCombineCache,size,4096);
+ 	if (!memory) return kIOReturnNoMemory;
+-	if (memory->prepare()!=kIOReturnSuccess) { memory->release();return kIOReturnError; }
++	bzero(memory->getBytesNoCopy(),size);
++	r->size=size;
++	return mapMemory(memory,r->flags,NULL,false,&r->handle);
++}
++
++IOReturn LemonGPUClient::mapMemory(IOBufferMemoryDescriptor *memory, uint32_t flags,
++    SweetSurface *surface, bool cached, uint32_t *handle)
++{
++	uint64_t bytes=memory->getLength();
++	if (!bytes || bytes>16*1024*1024 || (bytes&4095) || handles==256 || residentCount==256 ||
++	    residentBytes>LEMON_GPU_USER_SIZE-bytes) {
++		memory->release();if (surface) surface->release();return kIOReturnNoMemory;
++	}
++	uint32_t size=(uint32_t)bytes;
++	if (memory->prepare()!=kIOReturnSuccess) { memory->release();if(surface)surface->release();return kIOReturnError; }
+ 	unsigned count=size/4096;
+ 	uint64_t *pages=IONew(uint64_t,count);
+-	if (!pages) { memory->complete();memory->release();return kIOReturnNoMemory; }
++	if (!pages) { memory->complete();memory->release();if(surface)surface->release();return kIOReturnNoMemory; }
+ 	bool valid=true;
+ 	for (unsigned i=0; i<count; i++) {
+ 		IOByteCount span=0;pages[i]=memory->getPhysicalSegment(i*4096,&span);
+ 		valid=valid && span>=4096 && pages[i] && !(pages[i]&4095) && pages[i]<(1ull<<36);
+ 	}
+-	if (!valid) { IODelete(pages,uint64_t,count);memory->complete();memory->release();return kIOReturnError; }
+-	bzero(memory->getBytesNoCopy(),size);
++	if (!valid) { IODelete(pages,uint64_t,count);memory->complete();memory->release();if(surface)surface->release();return kIOReturnError; }
+ 	__asm__ volatile("dsb sy" ::: "memory");
+ 	/* Retain before installing PTEs: a failed TLB sync may still reference them. */
+ 	LemonBO *bo=&resident[residentCount++];
+-	bo->memory=memory;bo->size=size;bo->flags=r->flags;residentBytes+=size;
+-	bool mapped=lemon_gpu_user_map(pages,count,(r->flags&BLUE_GPU_BO_GPU_READONLY)!=0,&bo->iova);
++	bo->memory=memory;bo->size=size;bo->flags=flags;bo->surface=surface;bo->cached=cached;residentBytes+=size;
++	bool mapped=lemon_gpu_user_map(pages,count,(flags&BLUE_GPU_BO_GPU_READONLY)!=0,&bo->iova);
+ 	IODelete(pages,uint64_t,count);
+ 	if (!mapped) return kIOReturnNotReady;
+-	bos[handles++]=bo;r->handle=handles;r->size=size;
++	bos[handles++]=bo;*handle=handles;
+ 	return kIOReturnSuccess;
++}
++
++IOReturn LemonGPUClient::importSurface(blue_gpu_iosurface *r)
++{
++	SweetSurface *s=sweet_surface_copy(r->surface);
++	if (!s) return kIOReturnNotFound;
++	r->size=s->memory?s->memory->getLength():0;r->offset=s->offset;
++	r->row_bytes=s->bytesPerRow;r->width=s->width;r->height=s->height;
++	r->pixel_format=s->pixelFormat;r->planes=s->planeCount;
++	if (r->handle==BLUE_GPU_IOSURFACE_DESCRIBE) { s->release();return kIOReturnSuccess; }
++	/* Only ordinary wired RAM surfaces: never cache-maintain device/panel PA. */
++	IOBufferMemoryDescriptor *memory=OSDynamicCast(IOBufferMemoryDescriptor,s->memory);
++	uint64_t end=(uint64_t)s->offset+(s->height?(uint64_t)(s->height-1)*s->bytesPerRow:0)+(uint64_t)s->width*4;
++	if (!memory || !s->width || !s->height || s->planeCount || s->pixelFormat!=0x42475241 || s->bytesPerElement!=4 ||
++	    (s->bytesPerRow&63) || s->bytesPerRow<(uint64_t)s->width*4 || end>r->size) {
++		s->release();return kIOReturnBadArgument;
++	}
++	for(unsigned i=0;i<handles;i++) if(bos[i] && bos[i]->surface==s) {
++		r->handle=i+1;s->release();return kIOReturnSuccess;
++	}
++	memory->retain();
++	return mapMemory(memory,0,s,true,&r->handle);
++}
++
++static void syncSurface(LemonBO *bo)
++{
++	if (!bo->cached) return;
++	for(unsigned off=0;off<bo->size;off+=4096) {
++		IOByteCount span=0;uint64_t pa=bo->memory->getPhysicalSegment(off,&span);
++		flush_dcache64(pa,4096,true);
++	}
++	__asm__ volatile("dsb sy" ::: "memory");
+ }
+ 
+ IOReturn LemonGPUClient::submit(blue_gpu_submit *r, const blue_gpu_submit_bo *buffers, const blue_gpu_submit_cmd *commands)
+@@ -109,14 +158,22 @@
+ 	}
+ 	if (!count) return kIOReturnBadArgument;
+ 	uint32_t hardwareFence=0;
++	for(unsigned i=0;i<r->nr_bos;i++) syncSurface(find(buffers[i].handle));
+ 	__asm__ volatile("dsb sy" ::: "memory");
+ 	if (!lemon_gpu_user_submit(ibs,count,&hardwareFence)) return kIOReturnNotReady;
++	for(unsigned i=0;i<r->nr_bos;i++) if(buffers[i].flags&BLUE_GPU_SUBMIT_BO_WRITE) syncSurface(find(buffers[i].handle));
+ 	r->fence=++completed[r->queueid];r->fence_fd=-1;return kIOReturnSuccess;
+ }
+ 
+ IOReturn LemonGPUClient::request(uint32_t selector, void *data)
+ {
+ 	switch (selector) {
++	case BLUE_GPU_SEL_IOSURFACE:return importSurface((blue_gpu_iosurface *)data);
++	case BLUE_GPU_SEL_SET_PARAM: {
++		auto *r=(blue_gpu_param *)data;
++		if(r->pipe!=BLUE_GPU_PIPE_3D0 || r->pad || r->len>4096) return kIOReturnBadArgument;
++		return r->param==BLUE_GPU_PARAM_COMM || r->param==BLUE_GPU_PARAM_CMDLINE || r->param==BLUE_GPU_PARAM_SYSPROF?kIOReturnSuccess:kIOReturnBadArgument;
++	}
+ 	case BLUE_GPU_SEL_GET_PARAM: {
+ 		auto *r=(blue_gpu_param *)data;
+ 		if (r->pipe!=BLUE_GPU_PIPE_3D0 || r->len || r->pad) return kIOReturnBadArgument;
+@@ -158,6 +215,7 @@
+ 		auto *r=(blue_gpu_gem_cpu_prep *)data;
+ 		if (!find(r->handle)) return kIOReturnNotFound;
+ 		if (r->op&~15u) return kIOReturnBadArgument;
++		syncSurface(find(r->handle));
+ 		__asm__ volatile("dsb sy" ::: "memory");return kIOReturnSuccess;
+ 	}
+ 	case BLUE_GPU_SEL_GEM_CPU_FINI:
+@@ -192,6 +250,8 @@
+ static unsigned requestSize(uint32_t selector)
+ {
+ 	switch(selector) {
++	case BLUE_GPU_SEL_IOSURFACE:return sizeof(blue_gpu_iosurface);
++	case BLUE_GPU_SEL_SET_PARAM:return sizeof(blue_gpu_param);
+ 	case BLUE_GPU_SEL_GEM_CLOSE:return sizeof(blue_gpu_gem_close);
+ 	case BLUE_GPU_SEL_GET_PARAM:return sizeof(blue_gpu_param);
+ 	case BLUE_GPU_SEL_GEM_NEW:return sizeof(blue_gpu_gem_new);
+@@ -243,7 +303,7 @@
+ 	*memory=NULL;IOLockLock(userLock);LemonBO *bo=find(type);
+ 	IOReturn result=kIOReturnNotFound;
+ 	if (bo && userReady && lemon_gpu_user_healthy() && !isInactive()) {
+-		*options=kIOMapAnywhere|kIOMapWriteCombineCache;
++		*options=kIOMapAnywhere|(bo->cached?kIOMapDefaultCache:kIOMapWriteCombineCache);
+ 		bo->memory->retain();*memory=bo->memory;result=kIOReturnSuccess;
+ 	}
+ 	IOLockUnlock(userLock);return result;
+@@ -299,6 +359,7 @@
+ 	setName("LemonGPU");setProperty("model","Adreno 610");
+ 	setProperty("LemonGPUInterface","msm-development-v1");setProperty("LemonGPUStage1",info[4],32);
+ 	setProperty("MesaSubmissionReady",false);
++	IOLog("LEMON GPU USER: IOSurface imports/cache sync;128MiB development window\n");
+ 	registerService();
+ 	IOLog("LemonGPU: protected64x64 render verified; development msm API\n");
+ 	IOLog("LEMON GPU USER: synchronous msm BO/map/IB/fence API published; Mesa integration pending\n");
+--- a/bsd/dev/lemon_gpu_user.h
++++ b/bsd/dev/lemon_gpu_user.h
+@@ -6,7 +6,8 @@
+ extern "C" {
+ #endif
+ #define LEMON_GPU_USER_VA 0x40000000u
+-#define LEMON_GPU_USER_SIZE 0x04000000u
++#define LEMON_GPU_USER_SIZE 0x08000000u
++#define LEMON_GPU_USER_TABLE_PAGES (1u+LEMON_GPU_USER_SIZE/(2u*1024*1024))
+ #define LEMON_GPU_USER_MAX_IBS 32u
+ struct lemon_gpu_user_ib { uint32_t iova, dwords; };
+ /* Serialized by the service lock. Mappings/allocations remain until reboot. */
+--- a/iokit/Kernel/arm/lemon_gpu_user.h
++++ b/iokit/Kernel/arm/lemon_gpu_user.h
+@@ -6,7 +6,8 @@
+ extern "C" {
+ #endif
+ #define LEMON_GPU_USER_VA 0x40000000u
+-#define LEMON_GPU_USER_SIZE 0x04000000u
++#define LEMON_GPU_USER_SIZE 0x08000000u
++#define LEMON_GPU_USER_TABLE_PAGES (1u+LEMON_GPU_USER_SIZE/(2u*1024*1024))
+ #define LEMON_GPU_USER_MAX_IBS 32u
+ struct lemon_gpu_user_ib { uint32_t iova, dwords; };
+ /* Serialized by the service lock. Mappings/allocations remain until reboot. */
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -5741,6 +5741,24 @@
+ 		imgp->ip_envc++;
+ 	}
+ 
++#if defined(ARM64_BOARD_CONFIG_SWEET) && defined(LEMON_4K)
++	/* Explicitly opted-in local renderer; all other exec environments unchanged. */
++	int lemonmesa=0;
++	if (PE_parse_boot_argn("lemonmesa", &lemonmesa, sizeof(lemonmesa)) && lemonmesa==1) {
++		const char *name=vnode_getname(imgp->ip_vp);
++		bool target=name && !strcmp(name,"backboardd");
++		if (name) vnode_putname(name);
++		if (target) {
++			static const char env[]="DYLD_INSERT_LIBRARIES=/usr/lib/blueeagl.dylib";
++			if (imgp->ip_argspace<new_ptr_size) { error=E2BIG;goto bad; }
++			error=exec_add_user_string(imgp,CAST_USER_ADDR_T(env),UIO_SYSSPACE,TRUE);
++			if (error) goto bad;
++			imgp->ip_argspace-=new_ptr_size;imgp->ip_envc++;
++			printf("LEMON MESA: renderer environment added for backboardd\n");
++		}
++	}
++#endif
++
+ 	/* Save space for envv[] NULL terminator */
+ 	if (imgp->ip_argspace < new_ptr_size) {
+ 		error = E2BIG;
+--- a/bsd/kern/sweet_amfi.c
++++ b/bsd/kern/sweet_amfi.c
+@@ -32,6 +32,7 @@
+ #include <sys/priv.h>
+ #include <sys/proc.h>
+ #include <sys/systm.h>
++#include <pexpert/pexpert.h>
+ #include <sys/ubc_internal.h>
+ #include <sys/vnode.h>
+ #include <security/mac_policy.h>
+@@ -367,6 +368,31 @@
+ 
+ static mac_policy_handle_t sweet_amfi_mac_handle;
+ 
++#if defined(LEMON_4K)
++/* libamfi in this20H392 cache: syscall90 takes {input_flags, output_pointer}.
++ * Output flags0/1/4/5/6 are Apple's dyld at/path/print/insert/interpose bits.
++ * Only the explicitly enabled local GPU test/renderer processes use this. */
++static int
++lemon_mesa_dyld_policy(struct proc *p, int call, user_addr_t arg)
++{
++	int enabled=0;char name[MAXCOMLEN+1]={0};
++	if (call!=90 || !PE_parse_boot_argn("lemonmesa",&enabled,sizeof(enabled)) || enabled!=1) return ENOPOLICY;
++	proc_name(proc_pid(p),name,sizeof(name));
++	if (strcmp(name,"backboardd") && strcmp(name,"eagl-test") && strcmp(name,"gles-triangle") && strcmp(name,"lemon-gpu-smoke")) return ENOPOLICY;
++	struct { uint64_t input;user_addr_t output; } args;
++	int error=copyin(arg,&args,sizeof(args));
++	if (error) return error;
++	uint64_t flags=0x73;
++	return copyout(&flags,args.output,sizeof(flags));
++}
++static const struct mac_policy_ops lemon_mesa_dyld_ops={.mpo_policy_syscall=lemon_mesa_dyld_policy};
++static struct mac_policy_conf lemon_mesa_dyld_conf={
++	.mpc_name="AMFI",.mpc_fullname="Lemon opt-in renderer dyld policy",.mpc_ops=&lemon_mesa_dyld_ops,
++};
++static mac_policy_handle_t lemon_mesa_dyld_handle;
++#endif
++
++
+ /* Called from bsd_init once MAC policies can register, before any exec. */
+ void sweet_amfi_policy_register(void);
+ 
+@@ -374,6 +400,11 @@
+ sweet_amfi_policy_register(void)
+ {
+ 	int error = mac_policy_register(&sweet_amfi_mac_conf, &sweet_amfi_mac_handle, NULL);
++#if defined(LEMON_4K)
++	int mesa_error=mac_policy_register(&lemon_mesa_dyld_conf,&lemon_mesa_dyld_handle,NULL);
++	printf("LEMON MESA: dyld policy registered rc=%d\n",mesa_error);
++#endif
++
+ 	printf("SWEET AMFI: platform binary policy %s (%d)\n",
+ 	    error ? "NOT registered" : "registered", error);
+ 	error = mac_policy_register(&sweet_sandbox_mac_conf, &sweet_sandbox_mac_handle, NULL);
+@@ -381,3 +412,4 @@
+ 	    error ? "NOT registered" : "registered", error);
+ }
+ #endif /* ARM64_BOARD_CONFIG_SWEET */
++

@@ -51,20 +51,20 @@ static void lc_report(const char *label){(void)label;}
 static void delay(int us){assert(us==10);delays++;}
 static int kmem_alloc_contig(vm_map_t map,vm_offset_t *out,vm_size_t size,vm_offset_t mask,
     ppnum_t max,ppnum_t pmask,unsigned flags,unsigned tag){
-    assert(map==kernel_map && size==33*4096 && mask==4095 && !max && !pmask && flags==3 && tag==1);
+    assert(map==kernel_map && size==LEMON_GPU_USER_TABLE_PAGES*4096 && mask==4095 && !max && !pmask && flags==3 && tag==1);
     if(mode==1)return -1;
     tables=aligned_alloc(4096,size);assert(tables);memset(tables,0,size);*out=(uintptr_t)tables;return 0;
 }
 static ppnum_t pmap_find_phys(pmap_t map,addr64_t address){
-    assert(map==kernel_pmap && address>=(uintptr_t)tables && address<(uintptr_t)tables+33*4096);
+    assert(map==kernel_pmap && address>=(uintptr_t)tables && address<(uintptr_t)tables+LEMON_GPU_USER_TABLE_PAGES*4096);
     uint64_t off=address-(uintptr_t)tables;
     return (ppnum_t)((tablePA+off+(mode==2 && off==4096?4096:0))>>12);
 }
 static void kmem_free(vm_map_t map,vm_offset_t address,vm_size_t size){
-    assert(map==kernel_map && address==(uintptr_t)tables && size==33*4096);free(tables);tables=NULL;
+    assert(map==kernel_map && address==(uintptr_t)tables && size==LEMON_GPU_USER_TABLE_PAGES*4096);free(tables);tables=NULL;
 }
 static void clean_dcache64(addr64_t pa,unsigned size,int physical){
-    assert(physical && ((pa==tablePA && size==33*4096) || (pa==lc.pa+LC_PT && size==4096) || (pa==lc.pa+LC_RING && size==4096)));
+    assert(physical && ((pa==tablePA && size==LEMON_GPU_USER_TABLE_PAGES*4096) || (pa==lc.pa+LC_PT && size==4096) || (pa==lc.pa+LC_RING && size==4096)));
 }
 static void flush_dcache64(addr64_t pa,unsigned size,int physical){assert(physical && pa==lc.pa+LC_TARGET && size==4096);}
 static uint32_t lc_read(vm_offset_t base,unsigned offset){
@@ -77,7 +77,7 @@ static void lc_write(vm_offset_t,unsigned,uint32_t);
 model=r'''
 static uint32_t *walk(uint32_t va,bool write){
     uint64_t *root=(uint64_t*)(lc.memory+LC_PT);
-    assert(root[1]==(tablePA|3) && va>=0x40000000u && va<0x44000000u);
+    assert(root[1]==(tablePA|3) && va>=0x40000000u && va<0x48000000u);
     uint64_t *l2=tables;
     unsigned middle=(va>>21)&511;
     assert(l2[middle]==((tablePA+4096*(middle+1))|3));
@@ -143,8 +143,8 @@ int main(void){
     rptr=(lc.wptr+1)&1023;assert(!lemon_gpu_user_map(many,1,false,&iova));rptr=lc.wptr;
     lu.sequence=0xffffffffu;assert(!lemon_gpu_user_submit(&ib,1,&fence));
     pages[0]=dataPA+1;assert(!lemon_gpu_user_map(pages,1,false,&iova));pages[0]=1ull<<36;assert(!lemon_gpu_user_map(pages,1,false,&iova));
-    pages[0]=dataPA;assert(!lemon_gpu_user_map(pages,16385,false,&iova));
-    lu.pages=16384;assert(!lemon_gpu_user_map(pages,1,false,&iova));
+    pages[0]=dataPA;assert(!lemon_gpu_user_map(pages,LEMON_GPU_USER_SIZE/4096+1,false,&iova));
+    lu.pages=LEMON_GPU_USER_SIZE/4096;assert(!lemon_gpu_user_map(pages,1,false,&iova));
     for(unsigned failure=1;failure<=3;failure++){
         setup(failure);if(failure==3)tlbOk=false;
         assert(!lemon_gpu_user_init());if(failure==2)assert(!tables);if(failure==3)assert(tables && lu.stopped);

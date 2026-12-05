@@ -4,6 +4,69 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V45 COMBINED MESA/IOSURFACE PREPARED: user explicitly requested combining
+Mesa + IOSurface into one build and said "давай". No phone I/O/writes/reboot,
+no SpringBoard investigation. Patch0047/DXB0128 builds on hardware-proven v44.
+Adds IOSurface selector7e describe/import: SweetSurface retained, only wired
+IOBufferMemoryDescriptor RAM, BGRA/plane0/BPE4/64byte pitch/geometry bounds.
+Device/panel physical surfaces rejected; existing per-client surface handle
+dedup. Imported cached RAM flushes before submits/after writes/CPU_PREP,
+CPU map uses original default cache, owned BOs stay WC. No imported zeroing.
+Shared window enlarged to128MiB/65 table pages, remaining256 BO/16MiB per BO
+and retain-until-reboot limits unchanged; USERPTR/recycling/isolation absent.
+
+Opt-in lemonmesa=1 only: kern_exec adds fixed DYLD_INSERT_LIBRARIES for
+backboardd only, through normal bounded exec string helper/accounting. New
+AMFI MAC syscall90 policy only for backboardd/eagl-test/gles-triangle/
+lemon-gpu-smoke; flags73 (Apple dyld at/path/print/insert/interpose). Other
+requests/feature-off return baseline ENOPOLICY. Actual local20H392 libamfi
+disassembly confirms {input_flags,output_pointer} ABI (private helper
+research/inspect_amfi_policy.py /amfi-policy-code.bin, never publish binary).
+Apple flags source linked in gpu/COMBINED-TEST.md. No broad cs-enforcement
+disable, no change to signature/hash validation or existing entitlement policy.
+
+New GPU userspace CI job in SAME xnu.yml workflow (parallel to kernel):
+Xcode16.4/macOS15intel, bison/flex/Python, Mesa source+compiler-output cache.
+Builds real iOS arm64/A53 Mesa26.3.1/bluegl and EAGL shims/tests, signs4KiB;
+check-ios-binaries.py validates platform/minos/subtype/segment bounds and
+every SHA256 CodeDirectory slot. Only Mac SDK IOKit public header search
+symlink is added (iPhoneOS SDK header fallback); linking stays iPhoneOS.
+No Apple headers/binaries/firmware included in deliverable artifact.
+Official91,661,844byte Mesa archive downloaded privately under ignored dl;
+SHA4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961 verified,
+all5 patches apply zero-fuzz. Source license notice bundled with existing
+Pixel3/HakiOS notices. No HOST/fake build or pixel-skip verdict in package.
+
+lemon-gpu-userspace artifact rootfs overlay:3dylibs under/usr/lib, binaries
+lemon-gpu-smoke/lemon-gpu-check/gles-triangle/eagl-test under/usr/local/bin,
+new/System/Library/LaunchDaemons/com.lemon.gpu-check.plist. Runner exits
+without lemonmesa=1. With it, tests real IOConnect/map/copyin/80writes +GPU
+write into shared IOSurface, then actual Mesa triangle pixels, then both
+EAGL/IOSurface paths. Clears pixel-skip/force overrides. Each child bounded
+120/180/180sec. Only success writes SAME boot-session UUID ready marker,
+then launchctl kill SIGTERM system/com.apple.backboardd once. Shim refuses
+missing/stale marker before crash counter/preferences/GL loading; donor
+kill switches/crash fallback preserved. Log/private/var/mobile/lemon-gpu-check.log.
+Rootfs installation NOT performed; requires fresh approval together with boot.
+Install root:wheel, libs/bins0755/plist0644. Overlay must precede opt-in boot.
+
+Host checks PASS: actual import/request+cache model,128MiB page-table/ring
+model, named-policy/exec bounds/default-off/same-boot marker tests,49 CP
+regression/full ARMv8 compile, all5 decoded20H392 CA hook targets, original
+Mesa archive/patches, both workflow jobs/shell/plist,4KiB signing checker
+positive/corrupt-code/wrong-page/arm64e/platform fixtures, runner POSIX C
+compile with sysctl declaration stub. NO actual iOS userspace build or real
+Mesa/IOSurface/CA result yet; next native CI validates full headers/linking.
+Private logs gpu-user-v45-tests.txt,gpu-user-core-v45-tests.txt,
+mesa-gates-v45-tests.txt,gpu-cp-v45-tests.txt,mesa-preflight-v45-tests.txt.
+research/package_v45.py zero-fuzz/source identity across6 sources PASS.
+Working XNU synced. Baselines *_v44 snapshots; new kern_exec_v45.c and
+sweet_amfi_v45.c; canonical research/LemonGPU.cpp/lemon_gpu_cp.c/user.h.
+Private build_gpu_stage1_v45_boot.py requires new kernel markers +lemonmesa=1,
+no v45 boot built. Check BOTH jobs/artifacts/exact SHA before phone work.
+Next: commit/push once/start combined workflow, record run, STOP as requested.
+Phone last TWRP/v44 full boot8203d803cca24b1260fda4d991c0dda4a48622428a7bd1d8afffc7787ce88cbe.
+
 V44 HARDWARE SELFTEST SUCCESS: user returned TWRP, read-only read_v44_log.py
 saved research/lemon-v44-log.bin/.txt (133485bytes/flush15), NEW USER log.
 No panic(. Prior CP checkpoints1f, PAS auth and64x64 offscreen result7 pass.

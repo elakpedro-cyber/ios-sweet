@@ -88,6 +88,20 @@ extern const void *_dyld_get_shared_cache_range(size_t *length);
 #define GL_LIBRARY              "blueeagl-gl.dylib"
 #define KILL_FILE               "/var/mobile/blueeagl.off"
 #define STARTS_FILE             "/var/mobile/blueeagl.starts"
+#define LEMON_READY_FILE        "/private/var/run/lemon-gpu-ready"
+
+static int
+lemon_tests_passed(void)
+{
+	char session[128]={0},saved[128]={0};size_t size=sizeof(session)-1;
+	if(sysctlbyname("kern.bootsessionuuid",session,&size,NULL,0) || !session[0])return 0;
+	int fd=open(LEMON_READY_FILE,O_RDONLY|O_CLOEXEC);
+	if(fd<0)return 0;
+	ssize_t n=read(fd,saved,sizeof(saved)-1);close(fd);
+	if(n<=0)return 0;
+	saved[strcspn(saved,"\r\n")]=0;
+	return !strcmp(saved,session);
+}
 
 /* ---- QuartzCore 16.7.16 (20H392, iPhone X), unslid; stage6f-research.md 2.4 ------------------- */
 #define CACHE_BASE              0x180000000UL
@@ -488,6 +502,8 @@ blueeagl_init(void)
 		off = "boot-arg blueeagl=0";
 	} else if (access(KILL_FILE, F_OK) == 0) {
 		off = "file " KILL_FILE;
+	} else if (window_server && !lemon_tests_passed()) {
+		off = "Mesa/IOSurface tests have not passed in this boot";
 	} else if (window_server && crash_looping()) {
 		off = "crash counter";
 	} else if (!forced && !gpu_present()) {

@@ -26,6 +26,27 @@ no Pixel 3 kernel, clock, regulator, SMMU or GMU initialization was copied.
 
 ## Checks performed
 
+### v45 combined Mesa / IOSurface package (hardware pending)
+
+One workflow now builds the kernel and real iOS Mesa/EAGL libraries in
+parallel. Patch0047 adds wired BGRA IOSurface imports, cache synchronization
+and128MiB GPU VA. Physical panel/device surfaces are refused. The existing
+256-BO/16MiB-per-BO limits and retention until reboot remain.
+
+The opt-in `lemonmesa=1` path supplies the backboardd library environment and
+a dyld policy limited to that renderer and three GPU test programs. A new
+launchd test runner requires real userspace mapped-buffer writes, a GPU write
+into a shared IOSurface, Mesa triangle pixels and EAGL/IOSurface pixels before
+writing a same-boot marker and restarting backboardd. Missing/stale marker or
+test failure leaves software rendering. No rootfs files are installed by CI.
+
+Host models pass for imports/cache calls/format bounds,128MiB tables/ring,
+named-process policy, bounded exec environment and boot-session gate. All five
+hook targets match the local20H392 cache; original Mesa26.3.1 archive SHA and
+all five Mesa patches were checked. Full macOS compilation and real phone
+tests are pending. See [combined test](COMBINED-TEST.md) for the artifact and
+activation sequence; this is not yet demonstrated UI acceleration.
+
 ### v44 development msm interface (patch0046, kernel selftest verified)
 
 Actual v44 created the two wired BOs at GPU VA`0x40000000`/`0x40001000`,

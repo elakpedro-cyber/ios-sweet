@@ -27,7 +27,7 @@ using IOByteCount=uint64_t;using task_t=void*;
 static task_t kernel_task=(void*)1;
 enum {kIOReturnSuccess=0,kIOReturnBadArgument=1,kIOReturnNotFound=2,kIOReturnNotReady=3,
       kIOReturnUnsupported=4,kIOReturnNoMemory=5,kIOReturnError=6};
-enum {kIODirectionInOut=1,kIOMemoryKernelUserShared=2,kIOMapWriteCombineCache=4,kIOMapAnywhere=8};
+enum {kIODirectionInOut=1,kIOMemoryKernelUserShared=2,kIOMapWriteCombineCache=4,kIOMapAnywhere=8,kIOMapDefaultCache=0};
 using IOLock=int;
 static unsigned held;
 static IOLock lock;
@@ -64,7 +64,7 @@ public:
     void registerService(){}bool isInactive(){return inactive;}void terminate(){inactive=true;}
     static IOService *getPlatform(){static IOService p;return &p;}
 };
-class IOMemoryDescriptor:public OSObject {};
+class IOMemoryDescriptor:public OSObject {public:virtual uint64_t getLength(){return 4096;}};
 class IOUserClient:public IOService {
 public:
     virtual bool initWithTask(task_t,void*,UInt32,OSDictionary*){return true;}
@@ -93,7 +93,19 @@ public:
         mappings.push_back({pa+off,bytes.data()+off,0});return pa+off;
     }
     void *getBytesNoCopy(){return bytes.data();}
+    uint64_t getLength(){return bytes.size();}
 };
+#define OSDynamicCast(t,p) dynamic_cast<t*>(p)
+class SweetSurface:public OSObject {
+public:
+    uint32_t id=1,width=16,height=16,bytesPerRow=64,offset=0,pixelFormat=0x42475241,planeCount=0;
+    uint16_t bytesPerElement=4;
+    IOMemoryDescriptor *memory=nullptr;
+};
+static SweetSurface *surface;
+static SweetSurface *sweet_surface_copy(uint32_t id){return surface && surface->id==id?surface:nullptr;}
+static unsigned cacheSyncs;
+static void flush_dcache64(uint64_t pa,unsigned size,bool physical){assert(pa>0x100000000ull && size==4096 && physical);cacheSyncs++;}
 static int copyin(uint64_t address,void *out,unsigned size){
     if(copyFail || !address)return 1;
     memcpy(out,(const void*)(uintptr_t)address,size);return 0;
@@ -167,7 +179,22 @@ int main(){
     s.nr_bos=129;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);s.nr_bos=2;
     s.flags|=BLUE_GPU_SUBMIT_SUDO;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);s.flags=0x10;
     assert(calls==previous);
-    blue_gpu_wait_fence wait={};wait.fence=2;assert(invoke(c,0x47,&wait,sizeof(wait))==kIOReturnBadArgument);
+    surface=allocate<SweetSurface>();surface->memory=IOBufferMemoryDescriptor::inTaskWithOptions(kernel_task,7,4096,4096);
+    blue_gpu_iosurface imported={};imported.surface=1;imported.handle=BLUE_GPU_IOSURFACE_DESCRIBE;
+    assert(invoke(c,0x7e,&imported,sizeof(imported))==0 && imported.size==4096 && imported.row_bytes==64);
+    imported.handle=0;assert(invoke(c,0x7e,&imported,sizeof(imported))==0);
+    uint32_t importedHandle=imported.handle;
+    imported.handle=0;assert(invoke(c,0x7e,&imported,sizeof(imported))==0 && imported.handle==importedHandle);
+    words[1]=c->find(importedHandle)->iova;bos[1].handle=importedHandle;
+    assert(invoke(c,0x46,&s,sizeof(s))==0 && cacheSyncs==2);
+    assert(*(uint32_t*)c->find(importedHandle)->memory->getBytesNoCopy()==0x1234);
+    surface->width=UINT32_MAX;imported.handle=0;
+    assert(invoke(c,0x7e,&imported,sizeof(imported))==kIOReturnBadArgument);surface->width=16;
+    surface->planeCount=1;assert(invoke(c,0x7e,&imported,sizeof(imported))==kIOReturnBadArgument);surface->planeCount=0;
+    surface->memory=allocate<IOMemoryDescriptor>();assert(invoke(c,0x7e,&imported,sizeof(imported))==kIOReturnBadArgument);
+    imported.surface=999;assert(invoke(c,0x7e,&imported,sizeof(imported))==kIOReturnNotFound);
+    bos[1].handle=data.handle;words[1]=c->find(data.handle)->iova;
+    blue_gpu_wait_fence wait={};wait.fence=3;assert(invoke(c,0x47,&wait,sizeof(wait))==kIOReturnBadArgument);
     wait.fence=1;assert(invoke(c,0x47,&wait,sizeof(wait))==0);
     blue_gpu_submitqueue q={0,0,0};assert(invoke(c,0x4a,&q,sizeof(q))==0 && q.id==1);
     s.queueid=q.id;assert(invoke(c,0x46,&s,sizeof(s))==0 && s.fence==1);

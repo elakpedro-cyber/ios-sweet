@@ -21,6 +21,7 @@ on:
       - "xnu/patches/**"
       - "xnu/ports/lemon/**"
       - ".github/workflows/xnu.yml"
+      - "gpu/**"
 
 concurrency:
   group: xnu-${{ github.ref }}
@@ -99,6 +100,7 @@ jobs:
           cp xnu/ports/lemon/0044-gpu-protected-draw-checkpoint.patch dxb/patches/0125-lemon-gpu-protected-draw-checkpoint.patch
           cp xnu/ports/lemon/0045-cache-sync-physical-address-width.patch dxb/patches/0126-lemon-cache-sync-physical-address-width.patch
           cp xnu/ports/lemon/0046-gpu-msm-user-checkpoint.patch dxb/patches/0127-lemon-gpu-msm-user-checkpoint.patch
+          cp xnu/ports/lemon/0047-gpu-mesa-iosurface-checkpoint.patch dxb/patches/0128-lemon-gpu-mesa-iosurface-checkpoint.patch
           # libfirehose_kernel is built arm64e-only; the SWEET kernel is plain arm64
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
           grep -c 'VALID_ARCHS="x86_64 arm64e arm64"' dxb/build.sh
@@ -239,6 +241,7 @@ jobs:
         run: |
           python3 tools/test-lemon-gpu-user-core.py --xnu dxb/xnu
           python3 tools/test-lemon-gpu-user.py --xnu dxb/xnu
+          python3 tools/test-lemon-mesa-gates.py --xnu dxb/xnu
 
       - name: Package build tree for local compiles
         if: always()
@@ -288,3 +291,44 @@ jobs:
           name: xnu-kernel
           path: out/
           if-no-files-found: warn
+
+  gpu-userspace:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare GPU build tools
+        run: |
+          test -d /Applications/Xcode_16.4.app/Contents/Developer
+          echo 'DEVELOPER_DIR=/Applications/Xcode_16.4.app/Contents/Developer' >> "$GITHUB_ENV"
+          brew install bison flex python
+          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
+          echo "PYTHON=$(brew --prefix)/bin/python3" >> "$GITHUB_ENV"
+      - name: Cache Mesa sources and compiler outputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            gpu/pixel3/mesa-ios/dl
+            gpu/pixel3/mesa-ios/build
+          key: mesa-26.3.1-xcode16.4-${{ runner.arch }}-${{ hashFiles('gpu/pixel3/mesa-ios/build-mesa-ios.sh', 'gpu/pixel3/mesa-ios/patches/**') }}
+          restore-keys: |
+            mesa-26.3.1-xcode16.4-${{ runner.arch }}-
+      - name: Build Mesa and IOSurface renderer package
+        run: bash gpu/build-lemon.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lemon-gpu-userspace
+          path: gpu/out/
+          if-no-files-found: error
+      - name: Collect GPU build logs
+        if: always()
+        run: |
+          mkdir -p gpu-build-logs
+          find gpu/pixel3 -type f \( -name '*.log' -o -name 'meson-log.txt' \) -exec cp {} gpu-build-logs/ \;
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lemon-gpu-build-logs
+          path: gpu-build-logs/
+          if-no-files-found: ignore
