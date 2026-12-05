@@ -4,6 +4,28 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V47 PHONE LOGS ANALYZED (2026-12-05): user saw clocks then gradualfade,
+returned TWRP. Readonly dump research/lemon-v47-log.bin/.txt (157249bytes,
+flush17), research/v47-phone-logs controller/UI/inventory. New controller UUID
+6C139C30-9C8F-43C3-A946-A8E5F1C295A9. Two explicit SWEET FB display off records;
+not evidence of devicepoweroff/panic. SpringBoard SAMEpid26 in all5 recorded
+SMPsamples0..4, no CRASH SpringBoard or panic records in capturedring.
+New LEMON UI hook installed pid26 (actual line LEMON UI), oldCPUhooklogs in
+appendfile belong previousUUID and MUSTNOTbe confused withnewboot. Styling
+bypass preventedprevious observedrepeatedcrash forcapturedwindow; no guarantee
+ofallUIpaths. Clocksvisible peruser, screenoff commanded; buttons unimplemented.
+Controller fsync log now contains boot/stagebegin/running lemon-gpu-smoke,
+but NO spawnreturned/resumed/childexec/PASS or ready marker. Sample0 controller
+in os_unfair_lock via tiny_malloc; sample1 parent80 inside actual___posix_spawn+8
+and _posix_spawn+0x180, child204 stillparentname/mh0/pc0. Later samplesomitboth;
+not proofpermanentstall or killcause. Actual exporttrie resolver
+research/resolve_v47_spawn.py proves unslid1c2615538/1c2615f54 spawn; nearest
+local symbolicator stillmislables these asgettimeofday+hugeoffset: ignorethat.
+Private research/v47-symbols.txt and192byte snapshots retained.
+GPUtest has NOTexecuted/proven, no Mesa/EAGL/CAacceleration. Next fixneeds
+isolate whyspawnsyscall fails/blocks beforeexec (child204), independently of
+normaldisplay-off. No devicewrites/reboot/CI/codechanges duringlogcheck.
+
 V47 THREE-FILE UPDATE INSTALLED / REBOOT COMMANDED (2026-12-05): user said
 "делай" after artifact verification. Fresh readonly journal audit:17transactions,
 1528 latest home sectors all already committed on disk; no unapplied sectors.
