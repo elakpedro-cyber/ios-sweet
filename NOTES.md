@@ -4,7 +4,53 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V46 QUICK NATIVE VALIDATION QUEUED: run47538862939 for
+V46 FULL PACKAGE INSTALLED / REBOOT COMMANDED (2026-12-05): user
+reported "готово". NativeMac validation47538862939 SUCCESS exact
+1c8f9b783ff9122eaf4df64de0034abface738da, fixedsampler testedagainstACTUAL
+sourcefromcompiledc811buildtree. Parent47537686106 builtkernel+userspace and
+allotherchecksPASS; onlyharnesscompatibilitywasfixed, runtimecodeunchanged.
+Downloaded matchingc811 artifacts15940168731 kernelZIP67047992 SHA447ceab774821bccffc560913a84c34b57d0854a3c33df89f52adf4a1f4cefc1
+and15940037834 userspaceZIP5341651 SHAf328531e481b605d83064d0e0d75b59012a4d3592cd4ece5b2c08c082f77432c.
+ZIPsizes/digests/memberpaths/manifests verified. KernelSHA
+64d3f589217233c24dd3cc814cb209c9f411c13482c80b5155e1b5690f99e188.
+All9iOSMachOs local4KiBsignatures/platform/boundsPASS; allstrong/weak/reexport
+paths matchactual20H392cache metadata or deliveredlibraries. Rootfs10files.
+Fresh readonlyjournal audit research/v46-journal-audit:17lists/550blocks/
+1928latestsectors/72ranges allhomebytesmatch, CRC/sequencevalid. New localCOW
+/home/hadirpc/lemon-gpu-v46-phone.qcow2 checkpointedbeforefsck/mount. Pre/post
+fsckvolumeOK. All10files uploaded root:wheel libs/bins0755/plist0644 andSHA
+verified inlocalimage. ExistingcachedlaunchdGPUjob equalsdeliveredjob and
+ENTIRE/System/Library/xpc/launchd.plist hash preserved before/after; no stale
+cachedplist replacement. NewCIlib/test nowinstalledBEFOREnewkernel enables.
+Export research/gpu-v46-phone-update:32ranges/245760bytes, afterSHA1022fb05af24e133916903aeb67942309917cecd48740ac20f3fbbde08ff25cb;
+exactbefore rollbackretained. install_gpu_v46.py --flash validated allcurrent
+preimages/protectedhashes/bundleemptyheader, wrote/readbackall32 thenrechecked
+all32 again; HFSjournal start=end=0x55fc00, boot/recovery/dtbo thenunchanged.
+Built NEWv46boot viaresearch/build_gpu_v46_boot.py: cpus5/30Hz/touch/firmware/
+ADT/layout preserved, lemonmesa1+lemonci1, samplerNOW8names includeslaunchd,
+SpringBoard,backboardd andall5test/controllerprocesses. This expandsmetadata
+sampling tocatchUIandpre-mainfailures;45s first/30s intervals/6scans. Old6name
+candidateboot191c... was NEVERflashed; usecurrenthashbelow. Path
+shim/out/lemon-gpu-stage1-v46/boot-lemon-gpu-stage1-v46.img,
+17088512bytes SHA d3b9bb118cd3226d40bd8384b688e0c5212b7ee9b3d1085a95ec73c12b141b12.
+flash_gpu_v46.py requiredcorrectpriorFULLv45e f476... plusrecovery/dtbo/size/
+target andemptyjournal, wrote4172blocks/readbackprefixmatch, protectedunchanged.
+NEW FULL BOOT SHA8bcd6c489d5ea062a91f6f26bae679e6ae7795eac24606939fd915614508c3cd.
+adb reboot returned0. NO phone result yet, doNOTclaimCoreImage/graphics/UIfix
+confirmed. No Actions launchedthisinstallationturn.
+NEXT: let~3min startup/progress test, askactualscreen. OnreturnTWRP saveNEW
+v46kernelpersistlog +/private/var/mobile/lemon-gpu-check.log AND
+/private/var/mobile/lemon-ci-springboard.log viareadonlyNBD/guestfish, current
+bootUUIDmustbefresh. Lookcontrollerstart/sysctlerrors, kqueue exit/reap,
+independentCoreImageCPUresult, smoke/triangle/EAGL realpixels andreadyUUID.
+SMPselected/start/donelines nowearlyandtargetfiltered; symbolicatecached
+PC/LR/BT with20H392 andappPCs withnewbinaries. If tests stillrunning, useactual
+stage elapsed/logs ratherthanblind10min recommendations. Shader/EAGL/CA
+acceleration/performance/stability remainPHONE-UNVERIFIED despitehostPASS.
+Preservealloldlogs/bundles; useNEWfullboothash forfutureguards. FreshCOWand
+freshjournal requiredafterthisboot forfutureofflineuserdatachanges.
+
+HISTORICAL V46 QUICK NATIVE VALIDATION QUEUED: run47538862939 for
 1c8f9b783ff9122eaf4df64de0034abface738da, branchlemon-sampler-check.
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47538862939
 Confirmedqueued, stoppedafterlaunch peruserpreference. Awaitcompletionreport;
