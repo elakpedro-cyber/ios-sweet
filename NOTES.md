@@ -4,7 +4,31 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V45 LOGS READ / RUNNER REGISTRATION FIX PREPARED (2026-12-05): user
+V45 CACHED GPU JOB INSTALLED / REBOOT COMMANDED (2026-12-05): user
+"чиним" authorized fixing the missing registration and testing it. Fresh
+readonly journal audit research/v45-launchd-journal-audit:17 block lists,
+568 blocks/1192 last-writer-wins sectors,52 ranges ALL match home sectors;
+header/list/nonzero payload checksums and sequence valid. Fresh local COW
+/home/hadirpc/lemon-gpu-v45-launchd.qcow2 (never reused preboot COW) received
+verified journal checkpoint BEFORE fsck/mount. Pre/post fsck volume OK.
+Replaced ONLY cached launchd plist definition with prepared531-job version;
+all530 original jobs and all other parsed plist data identical. File checksum,
+root:wheel0644, final empty journal header verified in local copy.
+Export research/gpu-v45-launchd-update:5 ranges/602112bytes, exact rollback
+before.bin retained; after SHA49641b7ca9f93a54f7c4f5c6b6f22ffb0c98d24ca53f5934feed29a990838b49.
+research/install_gpu_v45_launchd.py --flash validated all preimages/protected
+hashes, exact checkpoint header in bundle, wrote/readback all5 ranges, then
+rechecked all5 hashes +protected partitions. Journal start=end=0x31b400.
+Boot FULL SHA755276599e6ccb4042a84a0234b1075995ea0d97fa834832450d13895e41a37c
+unchanged; recovery/dtbo untouched. adb reboot returned0. No Actions/kernel
+rebuild. GPU runner is now REGISTERED; actual execution/pixel tests/UI outcome
+await phone result. Do not claim test PASS or acceleration before reading
+/private/var/mobile/lemon-gpu-check.log after next TWRP return. Earlier v45
+SpringBoard null-PC crash already present in v44. If still blank, read new
+kernel persist log (save separate v45b names) AND runner log. Preserve all
+bundles, avoid stale COW bases, fresh journal audit before any offline write.
+
+HISTORICAL V45 LOGS READ / RUNNER REGISTRATION FIX PREPARED (2026-12-05): user
 reported persistent blank screen/small white fragment and returned TWRP.
 Phone readonly ADB works. Saved research/lemon-v45-log.bin/.txt (175005bytes
 ring total,flush63) and research/v45-phone-logs via readonly NBD/guestfish.
