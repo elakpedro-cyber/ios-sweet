@@ -4,6 +4,14 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V47 SHORT CI SUCCESS (2026-12-05): commit e4f81312d59e51e13b565c01b5bff36336864be1
+pushed to fork/lemon-gpu-runner. Run 47566193471 completed SUCCESS:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47566193471
+Stopped after confirming run, per standing user preference. No artifact download,
+phone installation or reboot this turn. Phone remains in TWRP with v46 boot.
+Next: verify artifact and three binaries, then prepare fresh guarded rootfs-only
+update. Success of CI does not prove phone UIKit behavior or GPU acceleration.
+
 V46 PHONE RESULTS ANALYZED / V47 USERSPACE WORKAROUND PREPARED (2026-12-05):
 user said "Готово", then explicitly "продолжи". TWRP connected; phone remains
 untouched during investigation/fixprep. Saved research/lemon-v46-log.bin/.txt
