@@ -4,7 +4,31 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V45 INSTALLED / REBOOT COMMANDED (2026-12-05): approved rootfs+boot+start
+V45 LOGS READ / RUNNER REGISTRATION FIX PREPARED (2026-12-05): user
+reported persistent blank screen/small white fragment and returned TWRP.
+Phone readonly ADB works. Saved research/lemon-v45-log.bin/.txt (175005bytes
+ring total,flush63) and research/v45-phone-logs via readonly NBD/guestfish.
+No kernel panic;5CPUs alive;stage1 real64x64 GPU pixels/fences PASS result7;
+80IB userspace-backend kernel selftest PASS;128MiB/import API published.
+Backboardd shim did load but logged OFF: Mesa/IOSurface tests have not passed
+in this boot. NO exec lemon-gpu-check, NO runner log or ready marker.
+Actual runner binary SHA matches artifact, owner0:0/mode0755. Installed
+standalone plist exists/correct, BUT /System/Library/xpc/launchd.plist cache
+contains530 jobs and NO com.lemon.gpu-check. This boot uses
+launchd_unsecure_cache=1: standalone LaunchDaemons file does not register job.
+Prepared PRIVATE research/v45-phone-logs/launchd-v45-fixed.plist: add exactly
+/System/Library/LaunchDaemons/com.lemon.gpu-check.plist -> unchanged jobdict;
+roundtrip proves ALL original530 jobs + all other plist data unchanged.
+Not installed, no phone writes/reboot/Actions this log-reading turn.
+SpringBoard crashes66 times at pc0; v44 log already has same null-PC crash
+pattern, so do not claim new Mesa rendering caused them (renderer stayedOFF).
+Next: install cached launchd job via guarded local COW changed-sector bundle,
+AFTER fresh readonly journal audit/checkpoint (never reuse old phone-backed
+qcow2 after boot); preserve current boot FULL SHA755276599e6ccb4042a84a0234b1075995ea0d97fa834832450d13895e41a37c.
+No new kernel/Actions needed to register this runner. Need user authorization
+for next rootfs write/start; previous install/start already completed.
+
+HISTORICAL V45 INSTALLED / REBOOT COMMANDED (2026-12-05): approved rootfs+boot+start
 completed. Fresh local overlay /home/hadirpc/lemon-gpu-v45-phone-v2.qcow2
 checkpointed exact audited already-applied journal BEFORE fsck/mount. All8
 files match artifact hashes; final fsck(-fn) volume OK; exact checkpoint

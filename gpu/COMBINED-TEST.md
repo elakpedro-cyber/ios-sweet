@@ -12,8 +12,12 @@ No Apple firmware, SDK or system binaries are included.
 Install the verified overlay before booting the matching kernel. Set owner
 root/wheel; binaries and dylibs mode0755, plist0644. The overlay's only system
 configuration file is the new
-`/System/Library/LaunchDaemons/com.lemon.gpu-check.plist`. Installation and
-boot flashing require the user's approval; none is done by the build scripts.
+`/System/Library/LaunchDaemons/com.lemon.gpu-check.plist`. When booting with
+`launchd_unsecure_cache=1`, also merge this job into the `LaunchDaemons`
+dictionary in `/System/Library/xpc/launchd.plist`, keyed by the standalone
+plist's absolute path. Preserve the existing jobs. The standalone file alone
+did not launch the runner on the Redmi 9T test. Installation and boot flashing
+require the user's approval; none is done by the build scripts.
 
 With `lemonmesa=1`, the runner:
 
