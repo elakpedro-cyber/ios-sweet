@@ -4,6 +4,18 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V47 ARTIFACT VERIFIED (2026-12-05): user requested checking only. Downloaded
+lemon-gpu-check from run47566193471 to research/v47-userspace; exact3file
+manifest, SHA256, plainarm64/iOS16, segmentbounds and every4KiB codeslot PASS.
+NativeDarwin process supervision/SIGCONT/error/timeout tests PASS. Mac UIKit
+stand-in + actualCoreGraphics pixel preservation PASS; realphoneUIKit untested.
+Dylib SHA e989d10ecf0740a0f6e4544deebf538ef1df31f811b00d8f25186fa771b8a426
+CItest SHA faebfbdc4913e74fc290af824bc106197f955409c631b61809fed720ab4f3094
+Controller SHA 1a0f89477752984b5b0ad9d877064780871241f3b93df1d25ac7e2cf861ebcab
+Imports only system libraries/frameworks. CI log research/v47-ci.log.
+No device writes, boot changes or reboot. Ready for guarded3file installation;
+phone runtime behavior and GPU shader/EAGL acceleration remain unproven.
+
 V47 SHORT CI SUCCESS (2026-12-05): commit e4f81312d59e51e13b565c01b5bff36336864be1
 pushed to fork/lemon-gpu-runner. Run 47566193471 completed SUCCESS:
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47566193471
