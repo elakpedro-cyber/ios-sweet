@@ -4,6 +4,22 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V49 RUNNER INSTALLED / REBOOT COMMANDED (2026-12-06): user said "готово".
+Run47568531617 SUCCESS exact9fa481f937da840b1f99a042b52c69555fa032a7.
+NativeDarwin ordinaryspawn/25fastchildren/status/errors/timeout and countedfsync
+barriersonlyatstageboundaries PASS. Artifactsall3SHAverified; UIbinariesexactv47,
+installed ONLYrunner SHA59e9032979e7279e54986e1226bc5dbb0cdfeab55578307511a4f5b404053fd1.
+Freshjournal17transactions/1608latesthome sectors ALLalreadyondisk. Freshlocal
+qcow2 checkpoint, pre/postfsckOK, cachedlaunchdunchanged. Bundle
+research/gpu-v49-phone-update 7ranges/32768bytes,
+afterSHA 66056f509ec192ba7708b47c0a53826d44c767bdd7a539d4f0e61e7ae7256673.
+Installer checked everypreimage/protectedhash, wrote/readbackall7ranges and
+recheckedall; journalstart=end0x63ee00. Boot8bcd6c48..., recovery/dtbo unchanged.
+adb reboot returned0. No newkernel/CI. Await actualphoneoutcome; noMesa/EAGL/CA
+accelerationproof. NextTWRP after~3minfromreboot: read NEWkernel/controllerlogs,
+lookforactualchildexitstatus+triangle/EAGL. Blankmaynormaldisplayoff; buttons
+unimplemented. Midstageforcedreset canloseunsyncedlines withnewloggingpolicy.
+
 V49 SHORT CI STARTED: run47568531617 in_progress exact
 9fa481f937da840b1f99a042b52c69555fa032a7 onfork/lemon-gpu-runner.
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47568531617
