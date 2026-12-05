@@ -98,6 +98,7 @@ jobs:
           cp xnu/ports/lemon/0043-gpu-sqe-execute-permission.patch dxb/patches/0124-lemon-gpu-sqe-execute-permission.patch
           cp xnu/ports/lemon/0044-gpu-protected-draw-checkpoint.patch dxb/patches/0125-lemon-gpu-protected-draw-checkpoint.patch
           cp xnu/ports/lemon/0045-cache-sync-physical-address-width.patch dxb/patches/0126-lemon-cache-sync-physical-address-width.patch
+          cp xnu/ports/lemon/0046-gpu-msm-user-checkpoint.patch dxb/patches/0127-lemon-gpu-msm-user-checkpoint.patch
           # libfirehose_kernel is built arm64e-only; the SWEET kernel is plain arm64
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
           grep -c 'VALID_ARCHS="x86_64 arm64e arm64"' dxb/build.sh
@@ -233,6 +234,11 @@ jobs:
 
       - name: Verify physical cache-sync address width
         run: python3 tools/test-lemon-cache-sync.py --xnu dxb/xnu
+
+      - name: Verify LemonGPU user tables and requests
+        run: |
+          python3 tools/test-lemon-gpu-user-core.py --xnu dxb/xnu
+          python3 tools/test-lemon-gpu-user.py --xnu dxb/xnu
 
       - name: Package build tree for local compiles
         if: always()

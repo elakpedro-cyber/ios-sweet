@@ -26,6 +26,31 @@ no Pixel 3 kernel, clock, regulator, SMMU or GMU initialization was copied.
 
 ## Checks performed
 
+### v44 development msm interface (patch0046, hardware pending)
+
+Extends the v43 A610 backend with GEM_NEW/INFO/CLOSE, client memory mapping,
+bounded indirect-buffer submission, CPU_PREP/FINI, synchronous queue fences
+and MADVISE. Request layouts are copied unchanged from the already imported
+Pixel3 MIT UAPI; no donor GPU power/GMU code is used. Closed handles disappear
+from their client, but backing memory remains wired until reboot.
+
+The first implementation serializes clients, has a shared64MiB GPU VA window
+at `0x40000000`, at most256 retained BOs and16MiB per BO. It adds owned L2/L3
+tables without changing the existing CP mappings or SMMU control settings.
+It retains all referenced pages and stops new work on faults/timeouts.
+These are development limits, with no memory recycling or process isolation
+inside the GPU address space. USERPTR/IOSurface imports and display sharing
+are unsupported; `MesaSubmissionReady=false`, EAGL/UI activation stays off.
+
+Before publishing type0, the kernel will run80 indirect-buffer writes through
+the new BO/submission helpers, verifying output/fences and ring wrap. Host
+ASan/UBSan tests cover the actual C++ requests with framework/backend doubles
+and the actual C table/ring code with an independent4KiB walker/PM4 model.
+They cover handle ownership, copyin/size/range checks, queue fences, closed
+handles, allocation/TLB/timeout/fence failures, retained memory and ring wrap.
+The49-case CP regression and actual ARMv8.0 CP compilation also pass. Full
+macOS XNU/IOKit compilation and hardware selftest remain pending.
+
 ### v43 protected draw checkpoint (patch0044/0045, hardware verified)
 
 Actual v43 authenticated stock ZAP through PAS13 and completed the normal-mode

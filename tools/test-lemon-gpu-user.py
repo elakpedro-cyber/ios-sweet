@@ -1,0 +1,207 @@
+"""Exercise actual LemonGPU IOKit request code with host framework/backend doubles."""
+import argparse
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--xnu',type=Path,required=True)
+tree=parser.parse_args().xnu
+source=(tree/'iokit/Kernel/arm/LemonGPU.cpp').read_text()
+source=re.sub(r'^#include .+\n','',source,flags=re.M)
+source=re.sub(r'__asm__ volatile\("dsb sy" ::: "memory"\);','',source)
+header=(tree/'iokit/Kernel/arm/blue_gpu_uapi.h').read_text()+(tree/'bsd/dev/lemon_gpu_user.h').read_text()
+mock=r'''
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <vector>
+#include <cstdarg>
+#define ARM64_BOARD_CONFIG_SWEET 1
+#define LEMON_4K 1
+using IOReturn=int;using UInt32=uint32_t;using IOOptionBits=unsigned;
+using IOByteCount=uint64_t;using task_t=void*;
+static task_t kernel_task=(void*)1;
+enum {kIOReturnSuccess=0,kIOReturnBadArgument=1,kIOReturnNotFound=2,kIOReturnNotReady=3,
+      kIOReturnUnsupported=4,kIOReturnNoMemory=5,kIOReturnError=6};
+enum {kIODirectionInOut=1,kIOMemoryKernelUserShared=2,kIOMapWriteCombineCache=4,kIOMapAnywhere=8};
+using IOLock=int;
+static unsigned held;
+static IOLock lock;
+static IOLock *IOLockAlloc(){return &lock;}
+static void IOLockLock(IOLock *p){assert(p==&lock && !held);held=1;}
+static void IOLockUnlock(IOLock *p){assert(p==&lock && held==1);held=0;}
+#define bzero(p,n) memset(p,0,n)
+#define IOLog printf
+#define IONew(t,n) new t[n]
+#define IODelete(p,t,n) delete[] p
+class OSObject {public:virtual ~OSObject()=default;void retain(){}void release(){}};
+static std::vector<OSObject*> objects;
+template<class T>static T *allocate(){auto *p=new T();objects.push_back(p);return p;}
+#define OSTypeAlloc(t) allocate<t>()
+#define OSDeclareDefaultStructors(t) public:t()=default;
+#define OSDefineMetaClassAndStructors(t,b)
+class OSDictionary{};
+class IOUserClient;
+struct IOExternalMethodDispatch{};
+struct IOExternalMethodArguments {
+    unsigned scalarInputCount=0,scalarOutputCount=0;
+    const void *structureInputDescriptor=nullptr;void *structureOutputDescriptor=nullptr;
+    const void *structureInput=nullptr;void *structureOutput=nullptr;
+    unsigned structureInputSize=0,structureOutputSize=0;
+};
+class IOService:public OSObject {
+public:
+    bool inactive=false;
+    virtual bool start(IOService*){return true;}
+    virtual IOReturn newUserClient(task_t,void*,UInt32,OSDictionary*,IOUserClient**){return 4;}
+    bool init(){return true;}bool attach(IOService*){return true;}void detach(IOService*){}
+    void setName(const char*){}void setProperty(const char*,const char*){}
+    void setProperty(const char*,bool){}void setProperty(const char*,uint32_t,unsigned){}
+    void registerService(){}bool isInactive(){return inactive;}void terminate(){inactive=true;}
+    static IOService *getPlatform(){static IOService p;return &p;}
+};
+class IOMemoryDescriptor:public OSObject {};
+class IOUserClient:public IOService {
+public:
+    virtual bool initWithTask(task_t,void*,UInt32,OSDictionary*){return true;}
+    virtual IOReturn clientClose(){return 0;}
+    virtual IOReturn clientMemoryForType(UInt32,IOOptionBits*,IOMemoryDescriptor**){return 4;}
+    virtual IOReturn externalMethod(uint32_t,IOExternalMethodArguments*,IOExternalMethodDispatch*,OSObject*,void*){return 4;}
+};
+static bool physicalBad,backendBad,allocFail,prepFail,copyFail;
+static unsigned calls,hardwareSeq;
+struct Mapping {uint64_t pa;uint8_t *data;uint32_t iova;};
+static std::vector<Mapping> mappings;
+class IOBufferMemoryDescriptor:public IOMemoryDescriptor {
+    std::vector<uint8_t> bytes;
+    uint64_t pa;
+public:
+    static IOBufferMemoryDescriptor *inTaskWithOptions(task_t task,unsigned options,uint32_t size,unsigned alignment){
+        assert(task==kernel_task && options==7 && alignment==4096);
+        if(allocFail)return nullptr;
+        auto *p=allocate<IOBufferMemoryDescriptor>();p->bytes.resize(size);
+        p->pa=0x104000000ull+objects.size()*0x1000000ull;
+        return p;
+    }
+    IOReturn prepare(){return prepFail?6:0;}void complete(){}
+    uint64_t getPhysicalSegment(uint32_t off,IOByteCount *span){
+        *span=physicalBad?1:4096;
+        mappings.push_back({pa+off,bytes.data()+off,0});return pa+off;
+    }
+    void *getBytesNoCopy(){return bytes.data();}
+};
+static int copyin(uint64_t address,void *out,unsigned size){
+    if(copyFail || !address)return 1;
+    memcpy(out,(const void*)(uintptr_t)address,size);return 0;
+}
+static uint32_t *gpuAddress(uint32_t va){
+    for(auto &m:mappings)if(m.iova && va>=m.iova && va-m.iova<4096)return (uint32_t*)(m.data+va-m.iova);
+    assert(false);return nullptr;
+}
+extern "C" bool lemon_gpu_stage1_snapshot(uint32_t *out,unsigned n){
+    assert(n==16);memset(out,0,64);out[1]=610;out[4]=7;return true;
+}
+extern "C" bool lemon_gpu_user_init(){return !backendBad;}
+extern "C" bool lemon_gpu_user_healthy(){return !backendBad;}
+extern "C" bool lemon_gpu_user_map(const uint64_t *pages,unsigned n,bool,uint32_t *out){
+    static uint32_t next=0x40000000;*out=next;
+    for(unsigned i=0;i<n;i++){
+        bool found=false;for(auto &m:mappings)if(m.pa==pages[i]){m.iova=next+4096*i;found=true;break;}
+        assert(found);
+    }next+=4096*n;return !backendBad;
+}
+'''
+backend=r'''
+extern "C" bool lemon_gpu_user_submit(const lemon_gpu_user_ib *ibs,unsigned count,uint32_t *fence){
+    calls++;
+    if(backendBad)return false;
+    for(unsigned i=0;i<count;i++){
+        assert(ibs[i].dwords==4);
+        auto *words=gpuAddress(ibs[i].iova);
+        assert(words[0]==0x703d8003 && !words[2]);
+        *gpuAddress(words[1])=words[3];
+    }
+    *fence=++hardwareSeq;return true;
+}
+'''
+tests=r'''
+static IOReturn invoke(LemonGPUClient *c,uint32_t sel,void *data,unsigned size){
+    IOExternalMethodArguments args;args.structureInput=data;args.structureOutput=data;
+    args.structureInputSize=args.structureOutputSize=size;
+    return c->externalMethod(sel,&args,nullptr,nullptr,nullptr);
+}
+int main(){
+    static_assert(sizeof(blue_gpu_submit)==72,"msm submit ABI");
+    static_assert(sizeof(blue_gpu_submit_cmd)==32,"IB ABI");
+    static_assert(sizeof(blue_gpu_submit_bo)==16,"BO ABI");
+    assert(LemonGPUStart() && userReady && calls==80);
+    auto *c=allocate<LemonGPUClient>();assert(c->initWithTask(kernel_task,nullptr,0,nullptr));
+    auto *other=allocate<LemonGPUClient>();assert(other->initWithTask(kernel_task,nullptr,0,nullptr));
+    blue_gpu_param p={0x10,BLUE_GPU_PARAM_VA_START,0,0,0};
+    assert(invoke(c,0x40,&p,sizeof(p))==0 && p.value==0x40000000);
+    p.param=BLUE_GPU_PARAM_GMEM_SIZE;assert(invoke(c,0x40,&p,sizeof(p))==0 && p.value==0x21000);
+    p.param=999;assert(invoke(c,0x40,&p,sizeof(p))==kIOReturnBadArgument);
+    blue_gpu_gem_new ib={4096,BLUE_GPU_BO_WC,0},data={4096,BLUE_GPU_BO_WC,0};
+    assert(invoke(c,0x42,&ib,sizeof(ib))==0 && invoke(c,0x42,&data,sizeof(data))==0);
+    IOOptionBits options=0;IOMemoryDescriptor *mapped=nullptr;
+    assert(c->clientMemoryForType(ib.handle,&options,&mapped)==0 && mapped==c->find(ib.handle)->memory);
+    assert(other->clientMemoryForType(ib.handle,&options,&mapped)==kIOReturnNotFound && !mapped);
+    uint32_t *words=(uint32_t*)c->find(ib.handle)->memory->getBytesNoCopy();
+    words[0]=0x703d8003;words[1]=c->find(data.handle)->iova;words[2]=0;words[3]=0x1234;
+    blue_gpu_submit_bo bos[2]={{1,ib.handle,0},{2,data.handle,0}};
+    blue_gpu_submit_cmd cmd={1,0,0,16,0,0,0};
+    blue_gpu_submit s={};s.flags=0x10;s.nr_bos=2;s.nr_cmds=1;s.bos=(uintptr_t)bos;s.cmds=(uintptr_t)&cmd;
+    assert(invoke(c,0x46,&s,sizeof(s))==0 && s.fence==1);
+    assert(*(uint32_t*)c->find(data.handle)->memory->getBytesNoCopy()==0x1234);
+    unsigned previous=calls;
+    cmd.submit_offset=4092;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);cmd.submit_offset=0;
+    cmd.nr_relocs=1;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);cmd.nr_relocs=0;
+    cmd.size=0;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);cmd.size=16;
+    cmd.submit_idx=2;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);cmd.submit_idx=0;
+    bos[0].handle=255;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);bos[0].handle=ib.handle;
+    copyFail=true;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);copyFail=false;
+    s.nr_bos=129;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);s.nr_bos=2;
+    s.flags|=BLUE_GPU_SUBMIT_SUDO;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);s.flags=0x10;
+    assert(calls==previous);
+    blue_gpu_wait_fence wait={};wait.fence=2;assert(invoke(c,0x47,&wait,sizeof(wait))==kIOReturnBadArgument);
+    wait.fence=1;assert(invoke(c,0x47,&wait,sizeof(wait))==0);
+    blue_gpu_submitqueue q={0,0,0};assert(invoke(c,0x4a,&q,sizeof(q))==0 && q.id==1);
+    s.queueid=q.id;assert(invoke(c,0x46,&s,sizeof(s))==0 && s.fence==1);
+    assert(invoke(c,0x4b,&q.id,sizeof(q.id))==0);assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);
+    s.queueid=0;
+    blue_gpu_gem_new bad={0,BLUE_GPU_BO_WC,0};assert(invoke(c,0x42,&bad,sizeof(bad))==kIOReturnBadArgument);
+    bad.size=UINT64_MAX;assert(invoke(c,0x42,&bad,sizeof(bad))==kIOReturnBadArgument);
+    bad.size=4096;bad.flags=BLUE_GPU_BO_CACHED_COHERENT;assert(invoke(c,0x42,&bad,sizeof(bad))==kIOReturnBadArgument);
+    bad.flags=BLUE_GPU_BO_WC;physicalBad=true;assert(invoke(c,0x42,&bad,sizeof(bad))==kIOReturnError);physicalBad=false;
+    allocFail=true;assert(invoke(c,0x42,&bad,sizeof(bad))==kIOReturnNoMemory);allocFail=false;
+    prepFail=true;assert(invoke(c,0x42,&bad,sizeof(bad))==kIOReturnError);prepFail=false;
+    bad.flags|=BLUE_GPU_BO_GPU_READONLY;assert(invoke(c,0x42,&bad,sizeof(bad))==0);
+    bos[1].handle=bad.handle;assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);bos[1].handle=data.handle;
+    blue_gpu_gem_close close={data.handle,0};unsigned retained=residentCount;
+    assert(invoke(c,0x09,&close,sizeof(close))==0 && !c->find(data.handle) && residentCount==retained);
+    assert(c->clientMemoryForType(data.handle,&options,&mapped)==kIOReturnNotFound);
+    assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);
+    IOExternalMethodArguments args;assert(c->externalMethod(0x42,&args,nullptr,nullptr,nullptr)==kIOReturnBadArgument);
+    assert(c->externalMethod(0x7d,&args,nullptr,nullptr,nullptr)==kIOReturnUnsupported);
+    args.structureInput=&bad;args.structureOutput=&bad;args.structureInputSize=args.structureOutputSize=sizeof(bad);
+    args.structureInputDescriptor=&bad;
+    assert(c->externalMethod(0x42,&args,nullptr,nullptr,nullptr)==kIOReturnBadArgument);
+    args.structureInputDescriptor=nullptr;args.structureOutputSize--;
+    assert(c->externalMethod(0x42,&args,nullptr,nullptr,nullptr)==kIOReturnBadArgument);
+    auto oldBytes=residentBytes;residentBytes=LEMON_GPU_USER_SIZE;
+    bad.flags=BLUE_GPU_BO_WC;assert(invoke(c,0x42,&bad,sizeof(bad))==kIOReturnNoMemory);residentBytes=oldBytes;
+    backendBad=true;assert(invoke(c,0x40,&p,sizeof(p))==kIOReturnNotReady);backendBad=false;
+    assert(c->clientClose()==0);assert(invoke(c,0x40,&p,sizeof(p))==kIOReturnNotReady);
+    for(auto *object:objects)delete object;
+    puts("PASS: actual LemonGPU request code, selftest80, BO handles/maps/copyin/IB bounds/queue fences/close/fault guards; IOKit+GPU MODEL ONLY");
+}
+'''
+with tempfile.TemporaryDirectory() as temporary:
+    root=Path(temporary)
+    (root/'test.cpp').write_text(mock+header+backend+source+tests)
+    subprocess.run(['c++','-std=c++17','-Wall','-Wextra','-Werror','-fsanitize=address,undefined',str(root/'test.cpp'),'-o',str(root/'test')],check=True)
+    subprocess.run([str(root/'test')],check=True)

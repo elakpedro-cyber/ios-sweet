@@ -13,7 +13,7 @@ source = (tree/'bsd/dev/lemon_gpu_cp.c').read_text()
 assert 'bsd/dev/lemon_gpu_cp.c' in (tree/'bsd/conf/files').read_text()
 for include in ('pexpert/device_tree.h','arm/caches_internal.h','kern/clock.h','vm/vm_kern.h'):
     assert '#include <'+include+'>' in source
-source = re.sub(r'^#include (?:<[^>]+>|"lemon_gpu_stage1.h")\n','',source,flags=re.M)
+source = re.sub(r'^#include (?:<[^>]+>|"lemon_gpu_(?:stage1|user).h")\n','',source,flags=re.M)
 header = r'''
 #include <stdbool.h>
 #include <stdint.h>
@@ -46,6 +46,7 @@ extern int kmem_alloc_contig(vm_map_t,vm_offset_t*,vm_size_t,vm_offset_t,ppnum_t
 extern void kmem_free(vm_map_t,vm_offset_t,vm_size_t);
 '''
 header += (tree/'bsd/dev/lemon_gpu_stage1.h').read_text()
+header += (tree/'bsd/dev/lemon_gpu_user.h').read_text()
 mock=source
 for name,result,args in [('lc_read','uint32_t','vm_offset_t,unsigned'),('lc_write','void','vm_offset_t,unsigned,uint32_t'),
                          ('lc_read64','uint64_t','vm_offset_t,unsigned'),('lc_write64','void','vm_offset_t,unsigned,uint64_t')]:

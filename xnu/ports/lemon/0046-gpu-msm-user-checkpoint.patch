@@ -1,0 +1,896 @@
+--- a/bsd/dev/lemon_gpu_cp.c
++++ b/bsd/dev/lemon_gpu_cp.c
+@@ -13,6 +13,7 @@
+ #include <pexpert/pexpert.h>
+ #include <pexpert/device_tree.h>
+ #include "lemon_gpu_stage1.h"
++#include "lemon_gpu_user.h"
+ extern vm_offset_t ml_io_map(vm_offset_t, vm_size_t);
+ extern ppnum_t pmap_find_phys(pmap_t, addr64_t);
+ extern bool lemon_gpu_memory_context(vm_offset_t *, uint64_t *);
+@@ -392,6 +393,127 @@
+ 	__asm__ volatile("dsb sy" ::: "memory");
+ }
+ 
++/* One shared development address space, synchronous submissions. No reuse or
++ * freeing of memory visible to the GPU, including after a timeout. */
++static struct {
++	vm_offset_t tables;
++	uint64_t pa;
++	unsigned pages;
++	uint32_t sequence;
++	bool ready, stopped;
++} lu;
++
++bool
++lemon_gpu_user_healthy(void)
++{
++	return lu.ready && !lu.stopped && lc.kept && lc.stage1==7 && lc_live_context();
++}
++
++static bool
++lu_idle(void)
++{
++	return lc_live_context() && lc_read(lc.gpu,LC_RPTR*4)==(lc.wptr&1023) &&
++	    !(lc_read(lc.gpu,LC_STATUS*4)&~1u);
++}
++
++bool
++lemon_gpu_user_init(void)
++{
++	if (lu.ready || lu.tables || !lc.kept || lc.stage1!=7 || !lu_idle()) return false;
++	const unsigned size=33*4096; /* L2 +32 L3s, mapping only64MiB at0x40000000. */
++	uint64_t *root=(uint64_t *)(lc.memory+LC_PT);
++	if (root[1] || kmem_alloc_contig(kernel_map,&lu.tables,size,PAGE_MASK,0,0,
++	    KMA_DATA|KMA_ZERO,VM_KERN_MEMORY_IOKIT)!=KERN_SUCCESS || !lu.tables) return false;
++	lu.pa=ptoa_64(pmap_find_phys(kernel_pmap,lu.tables));
++	bool valid=lu.pa && lu.pa<((1ull<<36)-size);
++	for (unsigned off=0; valid && off<size; off+=4096)
++		valid=ptoa_64(pmap_find_phys(kernel_pmap,lu.tables+off))==lu.pa+off;
++	if (!valid) { kmem_free(kernel_map,lu.tables,size);lu.tables=0;return false; }
++	uint64_t *l2=(uint64_t *)lu.tables;
++	for (unsigned i=0; i<32; i++) l2[i]=(lu.pa+4096*(i+1))|3;
++	clean_dcache64(lu.pa,size,TRUE);
++	__asm__ volatile("dsb sy" ::: "memory");
++	root[1]=lu.pa|3;
++	clean_dcache64(lc.pa+LC_PT,4096,TRUE);
++	__asm__ volatile("dsb sy" ::: "memory");
++	lu.ready=lc_tlb() && lu_idle();
++	lu.stopped=!lu.ready;
++	printf("LEMON GPU USER: tables ready=%u VA=%#x size=%#x retained=%u\n",
++	    lu.ready,LEMON_GPU_USER_VA,LEMON_GPU_USER_SIZE,size);
++	return lu.ready;
++}
++
++bool
++lemon_gpu_user_map(const uint64_t *pages, unsigned count, bool readonly, uint32_t *iova)
++{
++	if (!pages || !iova || !count || count>16384 || !lemon_gpu_user_healthy() ||
++	    lu.pages>16384-count || !lu_idle()) return false;
++	for (unsigned i=0; i<count; i++)
++		if (!pages[i] || (pages[i]&4095) || pages[i]>=(1ull<<36)) return false;
++	uint64_t *ptes=(uint64_t *)(lu.tables+4096);
++	for (unsigned i=0; i<count; i++) if (ptes[lu.pages+i]) return false;
++	/* Normal NC, OSH/NS, AF/nG; unprivileged RO/RW. Mesa shaders may execute.
++	 * Kernel tables are absent from this VA window. Closed BOs are never reused. */
++	uint64_t flags=3ull|(1u<<5)|(2u<<8)|(1u<<10)|(1u<<11)|((readonly?3ull:1ull)<<6);
++	for (unsigned i=0; i<count; i++) ptes[lu.pages+i]=pages[i]|flags;
++	*iova=LEMON_GPU_USER_VA+lu.pages*4096;
++	lu.pages+=count;
++	clean_dcache64(lu.pa,33*4096,TRUE);
++	__asm__ volatile("dsb sy" ::: "memory");
++	if (!lc_tlb() || !lu_idle()) { lu.stopped=true;return false; }
++	return true;
++}
++
++bool
++lemon_gpu_user_submit(const struct lemon_gpu_user_ib *ibs, unsigned count, uint32_t *fence)
++{
++	if (!ibs || !fence || !count || count>LEMON_GPU_USER_MAX_IBS ||
++	    !lemon_gpu_user_healthy() || !lu_idle() || lu.sequence==0xffffffffu) return false;
++	for (unsigned i=0; i<count; i++) {
++		uint64_t end=(uint64_t)ibs[i].iova+4ull*ibs[i].dwords;
++		if (!ibs[i].dwords || ibs[i].dwords>0xfffff || (ibs[i].iova&3) ||
++		    ibs[i].iova<LEMON_GPU_USER_VA || end>LEMON_GPU_USER_VA+lu.pages*4096ull) return false;
++	}
++	uint32_t words[192];unsigned n=0;
++	words[n++]=lc_pkt7(0x46,1);words[n++]=0x19;
++	words[n++]=lc_pkt7(0x46,1);words[n++]=0x18;
++	words[n++]=lc_pkt7(0x46,1);words[n++]=0x31;
++	words[n++]=lc_pkt7(0x26,0);
++	for (unsigned i=0; i<count; i++) {
++		words[n++]=lc_pkt7(0x3f,3);words[n++]=ibs[i].iova;
++		words[n++]=0;words[n++]=ibs[i].dwords;
++	}
++	uint32_t seq=++lu.sequence;
++	for (unsigned i=0; i<3; i++) {
++		words[n++]=lc_pkt7(0x46,4);words[n++]=i==0?0x1d:i==1?0x1c:4;
++		words[n++]=LC_VA+LC_TARGET+0x120+4*i;words[n++]=0;words[n++]=seq;
++	}
++	words[n++]=lc_pkt7(0x26,0);
++	words[n++]=lc_pkt7(0x3d,3);words[n++]=LC_VA+LC_TARGET+0x12c;
++	words[n++]=0;words[n++]=seq;
++	/* CPU never overwrites an unconsumed ring word. RPTR==WPTR above. */
++	for (unsigned i=0; i<n; i++) ((uint32_t *)(lc.memory+LC_RING))[(lc.wptr+i)&1023]=words[i];
++	clean_dcache64(lc.pa+LC_RING,4096,TRUE);
++	__asm__ volatile("dsb sy" ::: "memory");
++	lc.wptr=(lc.wptr+n)&1023;
++	lc_write(lc.gpu,LC_WPTR*4,lc.wptr);
++	for (unsigned i=0; i<10000; i++) {
++		if (!lemon_gpu_user_healthy()) break;
++		if (lu_idle()) {
++			flush_dcache64(lc.pa+LC_TARGET,4096,TRUE);
++			__asm__ volatile("dsb sy" ::: "memory");
++			bool done=true;
++			for (unsigned j=0; j<4; j++)
++				done=done && *(volatile uint32_t *)(lc.memory+LC_TARGET+0x120+4*j)==seq;
++			if (done) { *fence=seq;return true; }
++		}
++		delay(10);
++	}
++	lu.stopped=true;
++	lc_report("user-submit-failed; retained");
++	return false;
++}
++
+ bool
+ lemon_gpu_stage1_snapshot(uint32_t *out, unsigned count)
+ {
+@@ -527,7 +649,7 @@
+ 		if (lc.stage1==7 && lc_live_context()) {
+ 			lc.kept=true;
+ 			if (LemonGPUStart()) {
+-				printf("LEMON GPU CP: diagnostic LemonGPU published; no Mesa submission API yet\n");
++				printf("LEMON GPU CP: LemonGPU development msm published; no UI activation\n");
+ 				return;
+ 			}
+ 			lc.kept=false;
+--- a/iokit/Kernel/arm/LemonGPU.cpp
++++ b/iokit/Kernel/arm/LemonGPU.cpp
+@@ -1,94 +1,328 @@
+-/* Diagnostic nub, published only after authenticated normal-mode rendering.
+- * Type0xf610/selector0 returns16 u32 words. Not the drm/msm submission ABI.
++/* Development msm ABI; synchronous,64MiB shared GPU VA. No imports/UI hook.
++ * Mapped BOs stay wired until reboot, including on close or GPU failure.
++ * Request layouts follow Pixel3's MIT blue_gpu_uapi.h; A610 backend is local.
+  */
+ #if defined(ARM64_BOARD_CONFIG_SWEET) && defined(LEMON_4K)
+ #include <IOKit/IOLib.h>
+ #include <IOKit/IOService.h>
+ #include <IOKit/IOPlatformExpert.h>
+ #include <IOKit/IOUserClient.h>
++#include <IOKit/IOBufferMemoryDescriptor.h>
++#include <sys/systm.h>
++#include "blue_gpu_uapi.h"
++#include "lemon_gpu_user.h"
+ extern "C" bool lemon_gpu_stage1_snapshot(uint32_t *, unsigned);
+ extern "C" bool LemonGPUStart(void);
++static IOLock *userLock;
++static bool userReady;
++struct LemonBO { IOBufferMemoryDescriptor *memory; uint32_t iova, size, flags; };
++static LemonBO resident[256];
++static unsigned residentCount, residentBytes;
+ 
+ class LemonGPUClient : public IOUserClient {
+ 	OSDeclareDefaultStructors(LemonGPUClient);
++	LemonBO *bos[256];
++	unsigned handles;
++	bool queues[16], usedQueues[16];
++	uint32_t completed[16];
+ public:
++	bool initWithTask(task_t, void *, UInt32, OSDictionary *) override;
+ 	IOReturn clientClose(void) override;
++	IOReturn clientMemoryForType(UInt32, IOOptionBits *, IOMemoryDescriptor **) override;
+ 	IOReturn externalMethod(uint32_t, IOExternalMethodArguments *, IOExternalMethodDispatch *, OSObject *, void *) override;
++	LemonBO *find(uint32_t h) { return h && h<=handles ? bos[h-1] : NULL; }
++	IOReturn create(blue_gpu_gem_new *);
++	IOReturn submit(blue_gpu_submit *, const blue_gpu_submit_bo *, const blue_gpu_submit_cmd *);
++	IOReturn request(uint32_t, void *);
++	bool test(void);
+ };
+-
+ class LemonGPU : public IOService {
+ 	OSDeclareDefaultStructors(LemonGPU);
+ public:
+ 	bool start(IOService *) override;
+ 	IOReturn newUserClient(task_t, void *, UInt32, OSDictionary *, IOUserClient **) override;
+ };
+-
+ OSDefineMetaClassAndStructors(LemonGPUClient, IOUserClient);
+ OSDefineMetaClassAndStructors(LemonGPU, IOService);
+ 
+-bool
+-LemonGPU::start(IOService *provider)
++bool LemonGPUClient::initWithTask(task_t task, void *security, UInt32 type, OSDictionary *properties)
++{
++	if (!IOUserClient::initWithTask(task,security,type,properties)) return false;
++	bzero(bos,sizeof(bos));bzero(queues,sizeof(queues));bzero(usedQueues,sizeof(usedQueues));bzero(completed,sizeof(completed));
++	handles=0;queues[0]=usedQueues[0]=true;
++	return true;
++}
++
++IOReturn LemonGPUClient::create(blue_gpu_gem_new *r)
++{
++	const uint32_t allowed=BLUE_GPU_BO_SCANOUT|BLUE_GPU_BO_GPU_READONLY|BLUE_GPU_BO_NO_SHARE|BLUE_GPU_BO_CACHE_MASK;
++	uint32_t cache=r->flags&BLUE_GPU_BO_CACHE_MASK;
++	if (!r->size || r->size>16*1024*1024 || (r->flags&~allowed) ||
++	    (cache && cache!=BLUE_GPU_BO_WC && cache!=BLUE_GPU_BO_UNCACHED)) return kIOReturnBadArgument;
++	uint32_t size=(uint32_t)((r->size+4095)&~4095ull);
++	if (handles==256 || residentCount==256 || residentBytes>LEMON_GPU_USER_SIZE-size) return kIOReturnNoMemory;
++	IOBufferMemoryDescriptor *memory=IOBufferMemoryDescriptor::inTaskWithOptions(kernel_task,
++	    kIODirectionInOut|kIOMemoryKernelUserShared|kIOMapWriteCombineCache,size,4096);
++	if (!memory) return kIOReturnNoMemory;
++	if (memory->prepare()!=kIOReturnSuccess) { memory->release();return kIOReturnError; }
++	unsigned count=size/4096;
++	uint64_t *pages=IONew(uint64_t,count);
++	if (!pages) { memory->complete();memory->release();return kIOReturnNoMemory; }
++	bool valid=true;
++	for (unsigned i=0; i<count; i++) {
++		IOByteCount span=0;pages[i]=memory->getPhysicalSegment(i*4096,&span);
++		valid=valid && span>=4096 && pages[i] && !(pages[i]&4095) && pages[i]<(1ull<<36);
++	}
++	if (!valid) { IODelete(pages,uint64_t,count);memory->complete();memory->release();return kIOReturnError; }
++	bzero(memory->getBytesNoCopy(),size);
++	__asm__ volatile("dsb sy" ::: "memory");
++	/* Retain before installing PTEs: a failed TLB sync may still reference them. */
++	LemonBO *bo=&resident[residentCount++];
++	bo->memory=memory;bo->size=size;bo->flags=r->flags;residentBytes+=size;
++	bool mapped=lemon_gpu_user_map(pages,count,(r->flags&BLUE_GPU_BO_GPU_READONLY)!=0,&bo->iova);
++	IODelete(pages,uint64_t,count);
++	if (!mapped) return kIOReturnNotReady;
++	bos[handles++]=bo;r->handle=handles;r->size=size;
++	return kIOReturnSuccess;
++}
++
++IOReturn LemonGPUClient::submit(blue_gpu_submit *r, const blue_gpu_submit_bo *buffers, const blue_gpu_submit_cmd *commands)
++{
++	if ((r->flags&~BLUE_GPU_SUBMIT_NO_IMPLICIT)!=BLUE_GPU_PIPE_3D0 || r->queueid>=16 || !queues[r->queueid] ||
++	    !r->nr_bos || r->nr_bos>128 || !r->nr_cmds || r->nr_cmds>LEMON_GPU_USER_MAX_IBS ||
++	    r->nr_in_syncobjs || r->nr_out_syncobjs || r->in_syncobjs || r->out_syncobjs || r->pad ||
++	    completed[r->queueid]==0xffffffffu) return kIOReturnBadArgument;
++	for (unsigned i=0; i<r->nr_bos; i++) {
++		LemonBO *bo=find(buffers[i].handle);uint32_t flags=buffers[i].flags;
++		if (!bo || !(flags&3) || (flags&~0x10fu) ||
++		    ((flags&BLUE_GPU_SUBMIT_BO_WRITE) && (bo->flags&BLUE_GPU_BO_GPU_READONLY))) return kIOReturnBadArgument;
++	}
++	lemon_gpu_user_ib ibs[LEMON_GPU_USER_MAX_IBS];unsigned count=0;
++	for (unsigned i=0; i<r->nr_cmds; i++) {
++		const blue_gpu_submit_cmd *c=&commands[i];
++		if (c->submit_idx>=r->nr_bos || c->nr_relocs || c->relocs_or_iova || c->pad || !c->size ||
++		    ((c->size|c->submit_offset)&3) || c->size/4>0xfffff ||
++		    c->type<BLUE_GPU_SUBMIT_CMD_BUF || c->type>BLUE_GPU_SUBMIT_CMD_CTX_RESTORE_BUF) return kIOReturnBadArgument;
++		const blue_gpu_submit_bo *b=&buffers[c->submit_idx];LemonBO *bo=find(b->handle);
++		if (!(b->flags&BLUE_GPU_SUBMIT_BO_READ) || c->submit_offset>bo->size || c->size>bo->size-c->submit_offset) return kIOReturnBadArgument;
++		if (c->type!=BLUE_GPU_SUBMIT_CMD_IB_TARGET_BUF) ibs[count++]={bo->iova+c->submit_offset,c->size/4};
++	}
++	if (!count) return kIOReturnBadArgument;
++	uint32_t hardwareFence=0;
++	__asm__ volatile("dsb sy" ::: "memory");
++	if (!lemon_gpu_user_submit(ibs,count,&hardwareFence)) return kIOReturnNotReady;
++	r->fence=++completed[r->queueid];r->fence_fd=-1;return kIOReturnSuccess;
++}
++
++IOReturn LemonGPUClient::request(uint32_t selector, void *data)
++{
++	switch (selector) {
++	case BLUE_GPU_SEL_GET_PARAM: {
++		auto *r=(blue_gpu_param *)data;
++		if (r->pipe!=BLUE_GPU_PIPE_3D0 || r->len || r->pad) return kIOReturnBadArgument;
++		switch(r->param) {
++		case BLUE_GPU_PARAM_GPU_ID:r->value=610;break;
++		case BLUE_GPU_PARAM_CHIP_ID:r->value=0x06010000;break;
++		case BLUE_GPU_PARAM_GMEM_SIZE:r->value=0x21000;break;
++		case BLUE_GPU_PARAM_GMEM_BASE:r->value=0x100000;break;
++		case BLUE_GPU_PARAM_PRIORITIES:r->value=1;break;
++		case BLUE_GPU_PARAM_VA_START:r->value=LEMON_GPU_USER_VA;break;
++		case BLUE_GPU_PARAM_VA_SIZE:r->value=LEMON_GPU_USER_SIZE;break;
++		case BLUE_GPU_PARAM_HIGHEST_BANK_BIT:r->value=14;break;
++		case BLUE_GPU_PARAM_PP_PGTABLE:case BLUE_GPU_PARAM_FAULTS:case BLUE_GPU_PARAM_SUSPENDS:
++		case BLUE_GPU_PARAM_RAYTRACING:case BLUE_GPU_PARAM_MACROTILE_MODE:case BLUE_GPU_PARAM_HAS_PRR:r->value=0;break;
++		default:return kIOReturnBadArgument;
++		}return kIOReturnSuccess;
++	}
++	case BLUE_GPU_SEL_GEM_NEW:return create((blue_gpu_gem_new *)data);
++	case BLUE_GPU_SEL_GEM_INFO: {
++		auto *r=(blue_gpu_gem_info *)data;LemonBO *bo=find(r->handle);
++		if (!bo) return kIOReturnNotFound;
++		if (r->pad) return kIOReturnBadArgument;
++		if (r->info==BLUE_GPU_INFO_SET_NAME) return r->len<=32?kIOReturnSuccess:kIOReturnBadArgument;
++		if (r->len) return kIOReturnBadArgument;
++		switch(r->info) {
++		case BLUE_GPU_INFO_GET_OFFSET:r->value=r->handle;break;
++		case BLUE_GPU_INFO_GET_IOVA:r->value=bo->iova;break;
++		case BLUE_GPU_INFO_GET_FLAGS:r->value=bo->flags;break;
++		default:return kIOReturnBadArgument;
++		}return kIOReturnSuccess;
++	}
++	case BLUE_GPU_SEL_GEM_CLOSE: {
++		auto *r=(blue_gpu_gem_close *)data;
++		if (!find(r->handle)) return kIOReturnNotFound;
++		if (r->pad) return kIOReturnBadArgument;
++		bos[r->handle-1]=NULL;return kIOReturnSuccess;
++	}
++	case BLUE_GPU_SEL_GEM_CPU_PREP: {
++		auto *r=(blue_gpu_gem_cpu_prep *)data;
++		if (!find(r->handle)) return kIOReturnNotFound;
++		if (r->op&~15u) return kIOReturnBadArgument;
++		__asm__ volatile("dsb sy" ::: "memory");return kIOReturnSuccess;
++	}
++	case BLUE_GPU_SEL_GEM_CPU_FINI:
++		if (!find(((blue_gpu_gem_cpu_fini *)data)->handle)) return kIOReturnNotFound;
++		__asm__ volatile("dsb sy" ::: "memory");return kIOReturnSuccess;
++	case BLUE_GPU_SEL_WAIT_FENCE: {
++		auto *r=(blue_gpu_wait_fence *)data;
++		if (r->queueid>=16 || !queues[r->queueid] || !r->fence || r->fence>completed[r->queueid] || r->pad_ || (r->flags&~1u)) return kIOReturnBadArgument;
++		return kIOReturnSuccess;
++	}
++	case BLUE_GPU_SEL_GEM_MADVISE: {
++		auto *r=(blue_gpu_gem_madvise *)data;
++		if (!find(r->handle)) return kIOReturnNotFound;
++		if (r->madv>1) return kIOReturnBadArgument;
++		r->retained=1;return kIOReturnSuccess;
++	}
++	case BLUE_GPU_SEL_SUBMITQUEUE_NEW: {
++		auto *r=(blue_gpu_submitqueue *)data;
++		if (r->prio || (r->flags&~1u)) return kIOReturnBadArgument;
++		for (unsigned i=1;i<16;i++) if (!usedQueues[i]) { usedQueues[i]=queues[i]=true;completed[i]=0;r->id=i;return kIOReturnSuccess; }
++		return kIOReturnNoMemory;
++	}
++	case BLUE_GPU_SEL_SUBMITQUEUE_CLOSE: {
++		uint32_t id=*(uint32_t *)data;
++		if (!id || id>=16 || !queues[id]) return kIOReturnBadArgument;
++		queues[id]=false;return kIOReturnSuccess;
++	}
++	default:return kIOReturnUnsupported;
++	}
++}
++
++static unsigned requestSize(uint32_t selector)
++{
++	switch(selector) {
++	case BLUE_GPU_SEL_GEM_CLOSE:return sizeof(blue_gpu_gem_close);
++	case BLUE_GPU_SEL_GET_PARAM:return sizeof(blue_gpu_param);
++	case BLUE_GPU_SEL_GEM_NEW:return sizeof(blue_gpu_gem_new);
++	case BLUE_GPU_SEL_GEM_INFO:return sizeof(blue_gpu_gem_info);
++	case BLUE_GPU_SEL_GEM_CPU_PREP:return sizeof(blue_gpu_gem_cpu_prep);
++	case BLUE_GPU_SEL_GEM_CPU_FINI:return sizeof(blue_gpu_gem_cpu_fini);
++	case BLUE_GPU_SEL_GEM_SUBMIT:return sizeof(blue_gpu_submit);
++	case BLUE_GPU_SEL_WAIT_FENCE:return sizeof(blue_gpu_wait_fence);
++	case BLUE_GPU_SEL_GEM_MADVISE:return sizeof(blue_gpu_gem_madvise);
++	case BLUE_GPU_SEL_SUBMITQUEUE_NEW:return sizeof(blue_gpu_submitqueue);
++	case BLUE_GPU_SEL_SUBMITQUEUE_CLOSE:return sizeof(uint32_t);
++	default:return 0;
++	}
++}
++
++IOReturn LemonGPUClient::externalMethod(uint32_t selector, IOExternalMethodArguments *args,
++    IOExternalMethodDispatch *dispatch, OSObject *target, void *reference)
++{
++	(void)dispatch;(void)target;(void)reference;
++	if (!args || args->scalarInputCount || args->scalarOutputCount ||
++	    args->structureInputDescriptor || args->structureOutputDescriptor) return kIOReturnBadArgument;
++	if (selector==0) {
++		if (args->structureInputSize || !args->structureOutput || args->structureOutputSize!=64) return kIOReturnBadArgument;
++		return lemon_gpu_stage1_snapshot((uint32_t *)args->structureOutput,16)?kIOReturnSuccess:kIOReturnNotReady;
++	}
++	unsigned size=requestSize(selector);
++	if (!size) return kIOReturnUnsupported;
++	if (args->structureInputSize!=size || args->structureOutputSize!=size || !args->structureInput || !args->structureOutput) return kIOReturnBadArgument;
++	union { uint64_t align; uint8_t bytes[80]; } local;
++	memcpy(local.bytes,args->structureInput,size);
++	IOLockLock(userLock);IOReturn result=kIOReturnNotReady;
++	if (userReady && lemon_gpu_user_healthy() && !isInactive()) {
++		if (selector==BLUE_GPU_SEL_GEM_SUBMIT) {
++			auto *r=(blue_gpu_submit *)local.bytes;
++			blue_gpu_submit_bo buffers[128];blue_gpu_submit_cmd commands[LEMON_GPU_USER_MAX_IBS];
++			if (!r->nr_bos || r->nr_bos>128 || !r->nr_cmds || r->nr_cmds>LEMON_GPU_USER_MAX_IBS ||
++			    copyin(r->bos,buffers,r->nr_bos*sizeof(buffers[0])) ||
++			    copyin(r->cmds,commands,r->nr_cmds*sizeof(commands[0]))) result=kIOReturnBadArgument;
++			else result=submit(r,buffers,commands);
++		} else result=request(selector,local.bytes);
++	}
++	if (result==kIOReturnSuccess) memcpy(args->structureOutput,local.bytes,size);
++	IOLockUnlock(userLock);return result;
++}
++
++IOReturn LemonGPUClient::clientMemoryForType(UInt32 type, IOOptionBits *options, IOMemoryDescriptor **memory)
++{
++	if (!options || !memory) return kIOReturnBadArgument;
++	*memory=NULL;IOLockLock(userLock);LemonBO *bo=find(type);
++	IOReturn result=kIOReturnNotFound;
++	if (bo && userReady && lemon_gpu_user_healthy() && !isInactive()) {
++		*options=kIOMapAnywhere|kIOMapWriteCombineCache;
++		bo->memory->retain();*memory=bo->memory;result=kIOReturnSuccess;
++	}
++	IOLockUnlock(userLock);return result;
++}
++IOReturn LemonGPUClient::clientClose(void)
++{
++	IOLockLock(userLock);bzero(bos,sizeof(bos));IOLockUnlock(userLock);
++	terminate();return kIOReturnSuccess;
++}
++
++bool LemonGPUClient::test(void)
++{
++	printf("LEMON GPU USER: selftest begin;80 synchronous indirect buffers\n");
++	blue_gpu_gem_new ib={4096,BLUE_GPU_BO_WC,0},data={4096,BLUE_GPU_BO_WC,0};
++	if (create(&ib)!=kIOReturnSuccess || create(&data)!=kIOReturnSuccess) return false;
++	LemonBO *command=find(ib.handle),*output=find(data.handle);
++	printf("LEMON GPU USER: selftest BOs IB=%#x output=%#x bytes=4096 each\n",command->iova,output->iova);
++	uint32_t *words=(uint32_t *)command->memory->getBytesNoCopy();
++	volatile uint32_t *pixel=(volatile uint32_t *)output->memory->getBytesNoCopy();
++	words[0]=0x703d8003;words[1]=output->iova;words[2]=0;
++	blue_gpu_submit_bo buffers[2]={{BLUE_GPU_SUBMIT_BO_READ,ib.handle,0},{BLUE_GPU_SUBMIT_BO_WRITE,data.handle,0}};
++	blue_gpu_submit_cmd cmd={BLUE_GPU_SUBMIT_CMD_BUF,0,0,16,0,0,0};
++	blue_gpu_submit r={};r.flags=BLUE_GPU_PIPE_3D0;r.nr_bos=2;r.nr_cmds=1;
++	for (unsigned i=1;i<=80;i++) {
++		words[3]=0x61000000+i;
++		IOReturn status=submit(&r,buffers,&cmd);
++		if (status!=kIOReturnSuccess || *pixel!=words[3] || r.fence!=i) {
++			printf("LEMON GPU USER: selftest fail iteration=%u status=%#x observed=%#x expected=%#x fence=%u\n",
++			    i,(unsigned)status,*pixel,words[3],r.fence);
++			return false;
++		}
++	}
++	blue_gpu_wait_fence wait={};wait.fence=80;
++	if (request(BLUE_GPU_SEL_WAIT_FENCE,&wait)!=kIOReturnSuccess) return false;
++	blue_gpu_gem_close close={data.handle,0};
++	if (request(BLUE_GPU_SEL_GEM_CLOSE,&close)!=kIOReturnSuccess || find(data.handle)) return false;
++	printf("LEMON GPU USER: selftest80 IB writes/fences/ring-wrap/close PASS; buffers retained, no UI activation\n");
++	return true;
++}
++
++bool LemonGPU::start(IOService *provider)
+ {
+ 	uint32_t info[16];
+ 	if (!lemon_gpu_stage1_snapshot(info,16) || !IOService::start(provider)) return false;
+-	setName("LemonGPU");
+-	setProperty("model","Adreno 610");
+-	setProperty("LemonGPUInterface","selftest-v1");
+-	setProperty("LemonGPUStage1",info[4],32);
++	userLock=IOLockAlloc();
++	if (!userLock || !lemon_gpu_user_init()) return false;
++	LemonGPUClient *client=OSTypeAlloc(LemonGPUClient);
++	if (!client) return false;
++	bool tested=client->initWithTask(kernel_task,NULL,0,NULL) && client->test();
++	client->release();
++	if (!tested) { IOLog("LEMON GPU USER: selftest failed; service not published\n");return false; }
++	userReady=true;
++	setName("LemonGPU");setProperty("model","Adreno 610");
++	setProperty("LemonGPUInterface","msm-development-v1");setProperty("LemonGPUStage1",info[4],32);
+ 	setProperty("MesaSubmissionReady",false);
+ 	registerService();
+-	IOLog("LemonGPU: protected64x64 render verified; diagnostic API only\n");
++	IOLog("LemonGPU: protected64x64 render verified; development msm API\n");
++	IOLog("LEMON GPU USER: synchronous msm BO/map/IB/fence API published; Mesa integration pending\n");
+ 	return true;
+ }
+-
+-IOReturn
+-LemonGPU::newUserClient(task_t task, void *security, UInt32 type, OSDictionary *properties, IOUserClient **out)
++IOReturn LemonGPU::newUserClient(task_t task, void *security, UInt32 type, OSDictionary *properties, IOUserClient **out)
+ {
+ 	if (!out) return kIOReturnBadArgument;
+ 	*out=NULL;
+-	if (type!=0xf610) return kIOReturnUnsupported;
++	if (type!=0xf610 && type!=0) return kIOReturnUnsupported;
++	if (!userReady) return kIOReturnNotReady;
+ 	LemonGPUClient *client=OSTypeAlloc(LemonGPUClient);
+ 	if (!client) return kIOReturnNoMemory;
+ 	if (!client->initWithTask(task,security,type,properties)) { client->release();return kIOReturnError; }
+ 	if (!client->attach(this)) { client->release();return kIOReturnError; }
+ 	if (!client->start(this)) { client->detach(this);client->release();return kIOReturnError; }
+-	*out=client;
+-	return kIOReturnSuccess;
+-}
+-
+-IOReturn
+-LemonGPUClient::clientClose(void)
+-{
+-	terminate();
+-	return kIOReturnSuccess;
+-}
+-
+-IOReturn
+-LemonGPUClient::externalMethod(uint32_t selector, IOExternalMethodArguments *args,
+-    IOExternalMethodDispatch *dispatch, OSObject *target, void *reference)
+-{
+-	(void)dispatch;(void)target;(void)reference;
+-	if (selector!=0) return kIOReturnUnsupported;
+-	if (!args || args->scalarInputCount || args->scalarOutputCount || args->structureInputSize ||
+-	    args->structureInputDescriptor || args->structureOutputDescriptor ||
+-	    !args->structureOutput || args->structureOutputSize!=16*sizeof(uint32_t)) return kIOReturnBadArgument;
+-	uint32_t info[16];
+-	if (!lemon_gpu_stage1_snapshot(info,16)) return kIOReturnNotReady;
+-	memcpy(args->structureOutput,info,sizeof(info));
+-	args->structureOutputSize=sizeof(info);
+-	return kIOReturnSuccess;
+-}
+-
+-extern "C" bool
+-LemonGPUStart(void)
+-{
+-	IOService *provider=IOService::getPlatform();
+-	LemonGPU *gpu=OSTypeAlloc(LemonGPU);
++	*out=client;return kIOReturnSuccess;
++}
++extern "C" bool LemonGPUStart(void)
++{
++	IOService *provider=IOService::getPlatform();LemonGPU *gpu=OSTypeAlloc(LemonGPU);
+ 	if (!gpu) return false;
+ 	if (!provider || !gpu->init() || !gpu->attach(provider)) { gpu->release();return false; }
+-	bool ok=gpu->start(provider);
+-	if (!ok) gpu->detach(provider);
+-	gpu->release();
+-	return ok;
++	bool ok=gpu->start(provider);if (!ok) gpu->detach(provider);
++	gpu->release();return ok;
+ }
+ #endif
+--- /dev/null
++++ b/bsd/dev/lemon_gpu_user.h
+@@ -0,0 +1,20 @@
++#ifndef LEMON_GPU_USER_H
++#define LEMON_GPU_USER_H
++#include <stdint.h>
++#include <stdbool.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++#define LEMON_GPU_USER_VA 0x40000000u
++#define LEMON_GPU_USER_SIZE 0x04000000u
++#define LEMON_GPU_USER_MAX_IBS 32u
++struct lemon_gpu_user_ib { uint32_t iova, dwords; };
++/* Serialized by the service lock. Mappings/allocations remain until reboot. */
++bool lemon_gpu_user_init(void);
++bool lemon_gpu_user_map(const uint64_t *, unsigned, bool, uint32_t *);
++bool lemon_gpu_user_submit(const struct lemon_gpu_user_ib *, unsigned, uint32_t *);
++bool lemon_gpu_user_healthy(void);
++#ifdef __cplusplus
++}
++#endif
++#endif
+--- /dev/null
++++ b/iokit/Kernel/arm/lemon_gpu_user.h
+@@ -0,0 +1,20 @@
++#ifndef LEMON_GPU_USER_H
++#define LEMON_GPU_USER_H
++#include <stdint.h>
++#include <stdbool.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++#define LEMON_GPU_USER_VA 0x40000000u
++#define LEMON_GPU_USER_SIZE 0x04000000u
++#define LEMON_GPU_USER_MAX_IBS 32u
++struct lemon_gpu_user_ib { uint32_t iova, dwords; };
++/* Serialized by the service lock. Mappings/allocations remain until reboot. */
++bool lemon_gpu_user_init(void);
++bool lemon_gpu_user_map(const uint64_t *, unsigned, bool, uint32_t *);
++bool lemon_gpu_user_submit(const struct lemon_gpu_user_ib *, unsigned, uint32_t *);
++bool lemon_gpu_user_healthy(void);
++#ifdef __cplusplus
++}
++#endif
++#endif
+--- /dev/null
++++ b/iokit/Kernel/arm/blue_gpu_uapi.h
+@@ -0,0 +1,318 @@
++/*
++ * blue_gpu_uapi.h - the BlueGPU kernel user-client ABI (pixel3-ios, Adreno 630 / SDM845).
++ *
++ * This is the contract between:
++ *   - kernel stage 6d: the IOService "BlueGPU" and its IOUserClient in our XNU tree, and
++ *   - userland: mesa-ios/bluedrm (the libdrm stand-in that Mesa freedreno's drm/msm
++ *     backend, and later Turnip's msm backend, are built against).
++ *
++ * Design (same as HakiOS, tools/mesa/hakios-drm, MIT): the ABI *is* Linux drm/msm.
++ *   - selector  = low byte of the Linux ioctl number = DRM_COMMAND_BASE (0x40) + DRM_MSM_*,
++ *                 plus the generic DRM GEM_CLOSE (0x09) and two non-Linux requests (0x7d, 0x7e).
++ *   - transport = IOConnectCallStructMethod(conn, selector, &s, sizeof s, &s, &sizeof s):
++ *                 the struct goes in and comes back (same size) for EVERY selector, including
++ *                 the ones Linux declares write-only (CPU_PREP, WAIT_FENCE, SUBMITQUEUE_CLOSE).
++ *   - structs   = byte-identical to include/drm-uapi/msm_drm.h (Mesa 26.3.1 copy).
++ *                 bluedrm.c static-asserts every size/offset against Mesa's header.
++ *   - errors    = IOReturn; bluedrm maps them to errno (table at the end).
++ *   - pointers  = user VAs of the calling task (u64). The kernel copyin()s them
++ *                 (submit bos/cmds arrays, SET_NAME strings, SUBMITQUEUE_QUERY data).
++ *   - mmap      = IOConnectMapMemory64(conn, memoryType = (uint32_t)GEM_INFO(GET_OFFSET).value,
++ *                 mach_task_self(), &addr, &size, kIOMapAnywhere) -> clientMemoryForType().
++ *                 The kernel returns the *token* in GET_OFFSET (recommended: the GEM handle);
++ *                 userland never interprets it. Unmap: IOConnectUnmapMemory64 with the same type.
++ *   - timeouts  = absolute drm_msm_timespec on Darwin's CLOCK_MONOTONIC_RAW, i.e.
++ *                 mach_continuous_time() converted to ns (mesa-ios patch 0002 changes Mesa's
++ *                 get_abs_timeout() to that clock). {0,0} = "poll, don't wait".
++ *
++ * Kernel stage 6d implements exactly this header. Keep it free of Mesa/IOKit includes so the
++ * kernel can include it as is (only <stdint.h>-style types).
++ *
++ * Copyright (c) 2026 pixel3-ios. MIT licence. Struct layouts are Linux's msm_drm.h (MIT).
++ */
++#ifndef BLUE_GPU_UAPI_H
++#define BLUE_GPU_UAPI_H
++
++#ifdef KERNEL
++#include <stdint.h>
++#else
++#include <stdint.h>
++#endif
++
++#define BLUE_GPU_SERVICE        "LemonGPU"   /* IOServiceMatching() name of the GPU nub */
++#define BLUE_GPU_UC_TYPE        0           /* IOServiceOpen() type */
++
++/* What drmGetVersion() reports (bluedrm, not a selector). Mesa gates features on the minor:
++ *   >=3 GMEM_BASE + submit queues + BO_IOVA, >=4 softpin (kernel-chosen IOVA, no relocs),
++ *   >=5 robustness (FAULTS), >=7 SUSPENDS, >=8 probes MSM_BO_CACHED_COHERENT once (kernel
++ *   answers EINVAL -> Mesa uses WC everywhere), >=9 asks VA_SIZE.  We report 1.9. */
++#define BLUE_GPU_DRM_NAME       "msm"
++#define BLUE_GPU_DRM_MAJOR      1
++#define BLUE_GPU_DRM_MINOR      9
++
++/* Lemon identity: validated against this phone's FDT and Linux a6xx_catalog.c.
++ * These describe the target; they do not initialize or emulate the GPU. */
++#define LEMON_GPU_ID             610u
++#define LEMON_GPU_CHIP_ID        0x06010000ull
++#define LEMON_GPU_GMEM_SIZE      0x21000ull
++#define LEMON_GPU_HIGHEST_BANK_BIT 14u
++
++/* ---- selectors -------------------------------------------------------------------------- */
++#define BLUE_GPU_SEL_GEM_CLOSE          0x09    /* DRM_IOCTL_GEM_CLOSE (generic drm.h)      */
++#define BLUE_GPU_SEL_GET_PARAM          0x40    /* DRM_MSM_GET_PARAM                        */
++#define BLUE_GPU_SEL_SET_PARAM          0x41    /* DRM_MSM_SET_PARAM      (accept, ignore)  */
++#define BLUE_GPU_SEL_GEM_NEW            0x42    /* DRM_MSM_GEM_NEW                          */
++#define BLUE_GPU_SEL_GEM_INFO           0x43    /* DRM_MSM_GEM_INFO                         */
++#define BLUE_GPU_SEL_GEM_CPU_PREP       0x44    /* DRM_MSM_GEM_CPU_PREP                     */
++#define BLUE_GPU_SEL_GEM_CPU_FINI       0x45    /* DRM_MSM_GEM_CPU_FINI   (no-op)           */
++#define BLUE_GPU_SEL_GEM_SUBMIT         0x46    /* DRM_MSM_GEM_SUBMIT                       */
++#define BLUE_GPU_SEL_WAIT_FENCE         0x47    /* DRM_MSM_WAIT_FENCE                       */
++#define BLUE_GPU_SEL_GEM_MADVISE        0x48    /* DRM_MSM_GEM_MADVISE    (retained = 1)    */
++/*      0x49 DRM_MSM_GEM_SVM_NEW: never used by Mesa -> kIOReturnUnsupported                  */
++#define BLUE_GPU_SEL_SUBMITQUEUE_NEW    0x4a    /* DRM_MSM_SUBMITQUEUE_NEW                  */
++#define BLUE_GPU_SEL_SUBMITQUEUE_CLOSE  0x4b    /* DRM_MSM_SUBMITQUEUE_CLOSE (struct = u32) */
++#define BLUE_GPU_SEL_SUBMITQUEUE_QUERY  0x4c    /* DRM_MSM_SUBMITQUEUE_QUERY                */
++/*      0x4d VM_BIND, 0x4e PERFCNTR_CONFIG: not implemented -> kIOReturnUnsupported            */
++#define BLUE_GPU_SEL_USERPTR            0x7d    /* HakiOS: whole pages of the caller as a BO */
++#define BLUE_GPU_SEL_IOSURFACE          0x7e    /* HakiOS: BO over an IOSurface (by ID)      */
++#define BLUE_GPU_SEL_MAX                0x7f    /* external-method table size                */
++
++/* ---- 0x40 / 0x41 GET_PARAM / SET_PARAM --------------------------------------------------- */
++struct blue_gpu_param {                 /* == struct drm_msm_param (24 bytes) */
++	uint32_t pipe;                  /* in: BLUE_GPU_PIPE_3D0 (0x10); 2D0 (0x01) may fail   */
++	uint32_t param;                 /* in: BLUE_GPU_PARAM_*                                */
++	uint64_t value;                 /* out (get) / in (set)                                */
++	uint32_t len;                   /* 0 for value params                                   */
++	uint32_t pad;
++};
++#define BLUE_GPU_PIPE_2D0               0x01
++#define BLUE_GPU_PIPE_3D0               0x10
++
++/* param ids (MSM_PARAM_*) and the values the a630 kernel must return */
++#define BLUE_GPU_PARAM_GPU_ID           0x01    /* 630                                          */
++#define BLUE_GPU_PARAM_GMEM_SIZE        0x02    /* 0x100000 (1 MiB; a6xx_catalog.c a630)        */
++#define BLUE_GPU_PARAM_CHIP_ID          0x03    /* 0x06030001 (Linux a6xx_catalog.c a630 ADRENO_CHIP_IDS) */
++#define BLUE_GPU_PARAM_MAX_FREQ         0x04    /* Hz of the top OPP in use (710000000)         */
++#define BLUE_GPU_PARAM_TIMESTAMP        0x05    /* CP_ALWAYS_ON_COUNTER, 19.2 MHz ticks          */
++#define BLUE_GPU_PARAM_GMEM_BASE        0x06    /* 0x100000                                      */
++#define BLUE_GPU_PARAM_PRIORITIES       0x07    /* 1 (one ring) - also MSM_PARAM_NR_RINGS        */
++#define BLUE_GPU_PARAM_PP_PGTABLE       0x08    /* 0                                             */
++#define BLUE_GPU_PARAM_FAULTS           0x09    /* global hang/fault count since boot            */
++#define BLUE_GPU_PARAM_SUSPENDS         0x0a    /* GPU slumber/resume count (0 until 6c)         */
++#define BLUE_GPU_PARAM_SYSPROF          0x0b    /* WO: accept, ignore                            */
++#define BLUE_GPU_PARAM_COMM             0x0c    /* WO: (value = user ptr, len) accept, ignore    */
++#define BLUE_GPU_PARAM_CMDLINE          0x0d    /* WO: accept, ignore                            */
++#define BLUE_GPU_PARAM_VA_START         0x0e    /* start of this connection's GPU VA window      */
++#define BLUE_GPU_PARAM_VA_SIZE          0x0f    /* size of it (kernel 0153: 0x80000000, all)     */
++#define BLUE_GPU_PARAM_HIGHEST_BANK_BIT 0x10    /* 15 (sdm845, a6xx_set_ubwc_config)             */
++#define BLUE_GPU_PARAM_RAYTRACING       0x11    /* 0                                             */
++#define BLUE_GPU_PARAM_UBWC_SWIZZLE     0x12    /* EINVAL in v1 (only Turnip asks; default ~0)   */
++
++#define BLUE_GPU_PARAM_MACROTILE_MODE   0x13    /* 0                                             */
++#define BLUE_GPU_PARAM_UCHE_TRAP_BASE   0x14    /* EINVAL ok (Mesa then uses its default)        */
++#define BLUE_GPU_PARAM_HAS_PRR          0x15    /* 0                                             */
++/* unknown param -> kIOReturnBadArgument (EINVAL) */
++
++#define BLUE_GPU_A630_GPU_ID            630
++#define BLUE_GPU_A630_CHIP_ID           0x06030001ull
++#define BLUE_GPU_A630_GMEM_SIZE         0x100000ull
++#define BLUE_GPU_A630_GMEM_BASE         0x100000ull
++#define BLUE_GPU_A630_HIGHEST_BANK_BIT  15
++/*
++ * What kernel 0153 returns (tested 2026-11-19): one GPU VA space shared by every
++ * client (per-process tables are a later stage). 0x80000000.. is the pool, linear
++ * (BO iova = 0x80000000 + its offset; 32 MiB by default), 0xc0000000..0xffffffff
++ * holds imports (IOSurface, userptr). Always use the values GET_PARAM returns.
++ */
++#define BLUE_GPU_VA_START_DEFAULT       0x80000000ull   /* GET_PARAM VA_START */
++#define BLUE_GPU_VA_SIZE_BACKBOARDD     0x80000000ull   /* GET_PARAM VA_SIZE (same for every client) */
++#define BLUE_GPU_VA_SIZE_DEFAULT        0x80000000ull
++
++/* ---- 0x42 GEM_NEW ----------------------------------------------------------------------- */
++struct blue_gpu_gem_new {               /* == struct drm_msm_gem_new (16 bytes) */
++	uint64_t size;                  /* in: bytes; kernel rounds up to its granule (64 KiB) */
++	uint32_t flags;                 /* in: BLUE_GPU_BO_*                                    */
++	uint32_t handle;                /* out: nonzero, per connection                          */
++};
++#define BLUE_GPU_BO_SCANOUT             0x00000001  /* contiguous, below 4 GiB (pool is anyway) */
++#define BLUE_GPU_BO_GPU_READONLY        0x00000002
++#define BLUE_GPU_BO_NO_SHARE            0x00000004
++#define BLUE_GPU_BO_CACHE_MASK          0x000f0000
++#define BLUE_GPU_BO_CACHED              0x00010000  /* -> EINVAL in v1 (pool is WC-only)         */
++#define BLUE_GPU_BO_WC                  0x00020000  /* the only cache mode v1 accepts            */
++#define BLUE_GPU_BO_UNCACHED            0x00040000  /* treat as WC                               */
++#define BLUE_GPU_BO_CACHED_COHERENT     0x00080000  /* -> EINVAL (Mesa probes it once)           */
++/* Memory: zero-filled, from the GPU carve-out (plan 6d), mapped at a kernel-chosen IOVA inside
++ * the connection's VA window immediately (GET_IOVA must work right after GEM_NEW). */
++
++/* ---- 0x09 GEM_CLOSE --------------------------------------------------------------------- */
++struct blue_gpu_gem_close {             /* == struct drm_gem_close (8 bytes) */
++	uint32_t handle;
++	uint32_t pad;
++};
++/* Frees the handle. Pages and IOVA go to the zombie list until the last fence that used the BO
++ * retires, and until no task still maps it (flame 0113). Never fails for a valid handle. */
++
++/* ---- 0x43 GEM_INFO ---------------------------------------------------------------------- */
++struct blue_gpu_gem_info {              /* == struct drm_msm_gem_info (24 bytes) */
++	uint32_t handle;
++	uint32_t info;                  /* BLUE_GPU_INFO_* */
++	uint64_t value;                 /* in or out, or a user pointer (NAME, METADATA)       */
++	uint32_t len;
++	uint32_t pad;
++};
++#define BLUE_GPU_INFO_GET_OFFSET        0x00    /* out: mmap token = memoryType for IOConnectMapMemory64 */
++#define BLUE_GPU_INFO_GET_IOVA          0x01    /* out: GPU VA                                    */
++#define BLUE_GPU_INFO_SET_NAME          0x02    /* in: value = user ptr, len <= 32: keep for logs  */
++#define BLUE_GPU_INFO_GET_NAME          0x03    /* optional                                        */
++#define BLUE_GPU_INFO_SET_IOVA          0x04    /* in: client-chosen VA in the window (Turnip); EINVAL if busy/outside */
++#define BLUE_GPU_INFO_GET_FLAGS         0x05    /* out: the GEM_NEW flags                          */
++#define BLUE_GPU_INFO_SET_METADATA      0x06    /* EINVAL ok in v1 (Mesa logs once)               */
++#define BLUE_GPU_INFO_GET_METADATA      0x07    /* EINVAL ok in v1                                 */
++
++/* ---- 0x44 / 0x45 CPU_PREP / CPU_FINI ---------------------------------------------------- */
++struct blue_gpu_timespec {              /* == struct drm_msm_timespec (16 bytes) */
++	int64_t tv_sec;
++	int64_t tv_nsec;
++};
++struct blue_gpu_gem_cpu_prep {          /* == struct drm_msm_gem_cpu_prep (24 bytes) */
++	uint32_t handle;
++	uint32_t op;                    /* BLUE_GPU_PREP_*                                     */
++	struct blue_gpu_timespec timeout; /* absolute, CLOCK_MONOTONIC_RAW (see top)          */
++};
++#define BLUE_GPU_PREP_READ              0x01    /* wait for the GPU's last WRITE of the BO       */
++#define BLUE_GPU_PREP_WRITE             0x02    /* wait for the GPU's last READ or WRITE          */
++#define BLUE_GPU_PREP_NOSYNC            0x04    /* don't wait: kIOReturnBusy (EBUSY) if not idle   */
++#define BLUE_GPU_PREP_BOOST             0x08    /* ignore                                          */
++/* Result: 0 idle, kIOReturnBusy (EBUSY) with NOSYNC, kIOReturnTimeout (ETIMEDOUT) at the deadline.
++ * For imported cacheable BOs (0x7d/0x7e): invalidate the CPU cache here if the GPU wrote it. */
++struct blue_gpu_gem_cpu_fini {          /* == struct drm_msm_gem_cpu_fini (4 bytes) */
++	uint32_t handle;
++};
++
++/* ---- 0x46 GEM_SUBMIT -------------------------------------------------------------------- */
++struct blue_gpu_submit_bo {             /* == struct drm_msm_gem_submit_bo (16 bytes) */
++	uint32_t flags;                 /* BLUE_GPU_SUBMIT_BO_*                                */
++	uint32_t handle;
++	uint64_t presumed;              /* Mesa sends 0; kernel ignores (softpin)              */
++};
++#define BLUE_GPU_SUBMIT_BO_READ         0x0001
++#define BLUE_GPU_SUBMIT_BO_WRITE        0x0002
++#define BLUE_GPU_SUBMIT_BO_DUMP         0x0004
++#define BLUE_GPU_SUBMIT_BO_NO_IMPLICIT  0x0008
++#define BLUE_GPU_SUBMIT_BO_NOSYNC       0x0100  /* blue: a USERPTR BO the CPU never touches; cleaned at its first submit only */
++
++struct blue_gpu_submit_cmd {            /* == struct drm_msm_gem_submit_cmd (32 bytes) */
++	uint32_t type;                  /* BLUE_GPU_SUBMIT_CMD_*                               */
++	uint32_t submit_idx;            /* index into bos[] of the BO holding the IB           */
++	uint32_t submit_offset;         /* byte offset of the IB in that BO                    */
++	uint32_t size;                  /* IB size in BYTES (kernel emits size/4 dwords)       */
++	uint32_t pad;
++	uint32_t nr_relocs;             /* always 0 with softpin: reject nonzero (EINVAL)      */
++	uint64_t relocs_or_iova;        /* relocs ptr (unused) / iova (VM_BIND only, unused)   */
++};
++#define BLUE_GPU_SUBMIT_CMD_BUF             0x0001  /* CP_INDIRECT_BUFFER                     */
++#define BLUE_GPU_SUBMIT_CMD_IB_TARGET_BUF   0x0002  /* referenced from another IB: skip       */
++#define BLUE_GPU_SUBMIT_CMD_CTX_RESTORE_BUF 0x0003  /* emit only if context switched (always: one ctx) */
++
++struct blue_gpu_submit_syncobj {        /* == struct drm_msm_syncobj (16 bytes) */
++	uint32_t handle;
++	uint32_t flags;
++	uint64_t point;
++};
++
++struct blue_gpu_submit {                /* == struct drm_msm_gem_submit (72 bytes) */
++	uint32_t flags;                 /* BLUE_GPU_PIPE_3D0 | BLUE_GPU_SUBMIT_*              */
++	uint32_t fence;                 /* out: seqno on this queue (monotonic, wraps at 2^32) */
++	uint32_t nr_bos;
++	uint32_t nr_cmds;
++	uint64_t bos;                   /* user ptr: struct blue_gpu_submit_bo[nr_bos]         */
++	uint64_t cmds;                  /* user ptr: struct blue_gpu_submit_cmd[nr_cmds]       */
++	int32_t  fence_fd;              /* -1; FENCE_FD_IN/OUT -> EINVAL                       */
++	uint32_t queueid;               /* from SUBMITQUEUE_NEW (0 = default queue)           */
++	uint64_t in_syncobjs;           /* never reaches the kernel: bluedrm strips SYNCOBJ_* */
++	uint64_t out_syncobjs;
++	uint32_t nr_in_syncobjs;
++	uint32_t nr_out_syncobjs;
++	uint32_t syncobj_stride;
++	uint32_t pad;
++};
++#define BLUE_GPU_SUBMIT_NO_IMPLICIT     0x80000000u /* gallium freedreno sets it; ignore       */
++#define BLUE_GPU_SUBMIT_FENCE_FD_IN     0x40000000u /* EINVAL (no sync files on Darwin)        */
++#define BLUE_GPU_SUBMIT_FENCE_FD_OUT    0x20000000u /* EINVAL (Mesa only asks when exporting)  */
++#define BLUE_GPU_SUBMIT_SUDO            0x10000000u /* EINVAL                                  */
++#define BLUE_GPU_SUBMIT_SYNCOBJ_IN      0x08000000u /* handled in bluedrm, stripped            */
++#define BLUE_GPU_SUBMIT_SYNCOBJ_OUT     0x04000000u /* handled in bluedrm, stripped            */
++#define BLUE_GPU_SUBMIT_FENCE_SN_IN     0x02000000u /* EINVAL                                  */
++/* Kernel duty per submit (as Linux a6xx_submit): validate handles + IB ranges inside their BO,
++ * CCU colour/depth invalidate + CACHE_INVALIDATE before, one CP_INDIRECT_BUFFER per CMD_BUF /
++ * CTX_RESTORE_BUF, then CACHE_FLUSH_TS writing the fence seqno, then CP_ALWAYS_ON stamps for
++ * stats. Clean cacheable imported BOs to PoC. Record the fence on every BO (for CPU_PREP and
++ * deferred free). Ring full -> kIOReturnBusy (EBUSY; Mesa retries). nr_cmds == 0 never reaches
++ * the kernel (bluedrm answers with the last fence). */
++
++/* ---- 0x47 WAIT_FENCE -------------------------------------------------------------------- */
++struct blue_gpu_wait_fence {            /* == struct drm_msm_wait_fence (32 bytes) */
++	uint32_t fence;
++	uint32_t flags;                 /* BOOST: ignore                                       */
++	struct blue_gpu_timespec timeout; /* absolute CLOCK_MONOTONIC_RAW; {0,0} = poll        */
++	uint32_t queueid;
++	uint32_t pad_;                  /* (implicit tail padding of the Linux struct)         */
++};
++/* 0 = retired; kIOReturnTimeout (ETIMEDOUT) = not yet. A fence newer than the last submitted one
++ * on that queue -> kIOReturnBadArgument (EINVAL), like Linux. After a GPU reset (6c) every
++ * submitted fence counts as retired and FAULTS goes up. */
++
++/* ---- 0x48 MADVISE ----------------------------------------------------------------------- */
++struct blue_gpu_gem_madvise {           /* == struct drm_msm_gem_madvise (12 bytes) */
++	uint32_t handle;
++	uint32_t madv;                  /* 0 WILLNEED, 1 DONTNEED                               */
++	uint32_t retained;              /* out: always 1 (we never purge)                       */
++};
++
++/* ---- 0x4a..0x4c SUBMITQUEUE ------------------------------------------------------------- */
++struct blue_gpu_submitqueue {           /* == struct drm_msm_submitqueue (12 bytes) */
++	uint32_t flags;                 /* ALLOW_PREEMPT ok; VM_BIND (0x2) -> EINVAL            */
++	uint32_t prio;                  /* 0..PRIORITIES-1: ignored                             */
++	uint32_t id;                    /* out: nonzero queue id (all share the one ring)       */
++};
++/* SUBMITQUEUE_CLOSE: the struct is a bare uint32_t id (4 bytes). */
++struct blue_gpu_submitqueue_query {     /* == struct drm_msm_submitqueue_query (24 bytes) */
++	uint64_t data;                  /* user ptr (len bytes) for the answer                  */
++	uint32_t id;
++	uint32_t param;                 /* 0 = FAULTS: u32 count of hangs caused by this queue  */
++	uint32_t len;                   /* in/out: 0 in -> kernel writes needed size            */
++	uint32_t pad;
++};
++
++/* ---- 0x7d USERPTR (HakiOS number; not used by gallium freedreno) ------------------------ */
++struct blue_gpu_userptr {               /* 24 bytes (layout as hakios-drm) */
++	uint64_t address;               /* page aligned, in the caller                          */
++	uint64_t size;                  /* multiple of 16 KiB                                   */
++	uint32_t handle;                /* out                                                  */
++	uint32_t flags;                 /* 0                                                    */
++};
++
++/* ---- 0x7e IOSURFACE (HakiOS number) ----------------------------------------------------- */
++struct blue_gpu_iosurface {             /* 40 bytes (layout as hakios-drm struct hakios_drm_surface) */
++	uint32_t surface;               /* in: IOSurfaceID                                     */
++	uint32_t handle;                /* in: BLUE_GPU_IOSURFACE_DESCRIBE = only describe;     */
++	                                /* otherwise ignored on input; out: new/existing handle */
++	uint64_t size;                  /* out: bytes of the BO                                */
++	uint32_t offset;                /* out: first pixel's offset inside the BO              */
++	uint32_t row_bytes;             /* out: bytesPerRow (must be %64 == 0 to render to it)  */
++	uint32_t width, height;         /* out                                                  */
++	uint32_t pixel_format;          /* out: e.g. 'BGRA' 0x42475241                           */
++	uint32_t planes;                /* out: 0 for non-planar                                */
++};
++#define BLUE_GPU_IOSURFACE_DESCRIBE     0xffffffffu
++/* Same surface imported twice in one connection returns the same handle (freedreno looks it up
++ * under its table lock). Pages: SweetSurface's IOBufferMemoryDescriptor, 16 KiB, wired,
++ * cacheable: kernel cleans to PoC at submit when the CPU wrote, invalidates at CPU_PREP. */
++
++/* ---- IOReturn -> errno (bluedrm) -------------------------------------------------------- */
++/*   kIOReturnSuccess 0 | kIOReturnNoMemory ENOMEM | kIOReturnBadArgument EINVAL |
++ *   kIOReturnTimeout ETIMEDOUT | kIOReturnBusy EBUSY | kIOReturnNotFound ENOENT (bad handle) |
++ *   kIOReturnUnsupported ENOSYS | kIOReturnNotPrivileged EPERM | anything else EIO           */
++
++#endif /* BLUE_GPU_UAPI_H */

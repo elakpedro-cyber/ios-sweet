@@ -4,6 +4,46 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V44 DEVELOPMENT MSM API PREPARED: user explicitly said ignore SpringBoard,
+continue GPU work. No SpringBoard analysis/changes, no phone I/O. Patch0046
+(DXB0127) extends CP backend and LemonGPU service. Exact existing Pixel3 MIT
+blue_gpu_uapi.h copied unchanged to IOKit (source/license gpu/pixel3); NO
+donor A630 power/GMU/MMIO configuration imported.
+
+New serialized shared GPU VA40000000..43ffffff (below bit31; leave verified
+TCR/SCTLR untouched),33 contiguous private table pages, rootL1[1],32L3s.
+Existing firmware/ring/private mappings preserved. BOs from wired4KiB
+IOBufferMemoryDescriptor WC, physical segments verified<36bit.256 retained
+BOs/64MiB total/16MiB per BO; per-client handles/maps, no freeing/reuse until
+reboot, including failed mapping/TLB/submission. No GPU process isolation:
+shared development window, raw IBs trusted as in donor, not production ABI.
+GEM_NEW/INFO/CLOSE, CPU_PREP/FINI, synchronous GEM_SUBMIT, WAIT_FENCE,
+MADVISE/queue NEW/CLOSE implemented. copyin arrays, exact sizes, handles,
+IB ranges/flags/RO checks; GPU command tail flushes/four seq words verified.
+Ring writes only after idle, indices modulo1024, bounded100ms then stop.
+Queue seq numbers local to client/queue, no queue-id reuse. Imports/userptr,
+IOSurface/display sharing, SET_PARAM/query extras and real Mesa render remain
+unfinished. MesaSubmissionReady=false; no EAGL/library/system activation.
+
+Service startup now allocates2 BOs and performs80 indirect MEM_WRITEs with
+output/fence checks and ring wrap before publishing development type0.
+Diagnostic typef610/selector0 preserved. Hardware result PENDING. New logs
+LEMON GPU USER begin/BO addresses/failure iteration or selftest80 PASS.
+
+Host checks PASS: actual C++ request code with IOKit/backend doubles; actual
+user table/ring functions with independent4KiB walk/PM4 model (including2MiB
+table boundary, RO PTE,80 IBs/wrap/fences, bounds, contiguous allocation and
+TLB/timeout/fence failure retention); old49 CP scenarios and actual full CP
+ARMv8.0 compile. These are models, not real IOKit/GPU proof. Private logs
+research/gpu-user-v44-tests.txt,gpu-user-core-v44-tests.txt,gpu-cp-v44-tests.txt.
+research/package_v44.py zero-fuzz/source identity and workflow checks PASS.
+Canonical private research/lemon_gpu_cp.c,LemonGPU.cpp,lemon_gpu_user.h;
+working XNU synchronized. Baselines lemon_gpu_cp_v43.c,LemonGPU_v43.cpp.
+Private build_gpu_stage1_v44_boot.py prepared, requires new API markers;
+no boot built. Full IOKit signatures checked against local headers, actual
+macOS full build is next validation. Commit/push once/start CI then STOP.
+Phone last TWRP/v43 full boot b9811dc2997fab8b48688fb9cde5084c416d259fa44ab1a701fcb3ef423c0527.
+
 V43 HARDWARE DRAW SUCCESS: user returned TWRP, read-only read_v43_log.py
 saved research/lemon-v43-log.bin/.txt (136947bytes/flush17). NEW mode8 log,
 no panic(. CP checkpoints1f/executed1, no CP/SMMU faults. Metadata PA102de1000
