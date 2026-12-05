@@ -4,6 +4,15 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V51 SHORT CI STARTED: run47572714868 in_progress exact
+dd9639d178f38b157697d7a0c020906bf13364d3 fork/lemon-gpu-runner.
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47572714868
+Stoppedafterlaunchperpreference. Phone TWRP, v49runner/v50kernel. Nextverify
+nativeDarwinhostchecks+iOSlibprocSDKlink/artifact/4KiBsignatures; freshjournal+
+freshCOWONLYrunnerinstall withfullboot94ce522b...guard; bootandreadactualguard
+held/flags andLEMON EXIT traces/triangle/EAGL/ready. Activationalreadyautomatic
+ONLYonallpixel/exit0gates; doNOTforce/fakemarker. No phonewrites/rebootthisturn.
+
 V51 TARGETED IDLE-EXIT FIX PREPARED (2026-12-06): user requested fixand
 connectacceleration. Actual20H392cacheexports verifiedby
 research/verify_v51_dirty_abi.py: proc_get_dirty1c261b5fc, proc_set_dirty1c26136f8,
