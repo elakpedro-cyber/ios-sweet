@@ -4,6 +4,10 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V45D SHORT CI STARTED: run47533256335 in_progress for90ae3c21f8dbe6d4c6b95da2cbda42eb67c6b019
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47533256335
+Stopped immediately after confirming run per user Actions preference.
+
 V45D SPAWN WORKAROUND PREPARED (2026-12-05): user said "почини" after
 confirmedv45c log boundary. Do NOT claim proven posix_spawn kernel deadlock:
 post-spawn stdout locking/write could also explain absent parent messages.
