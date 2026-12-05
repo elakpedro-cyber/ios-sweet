@@ -16,6 +16,13 @@ headers = '''#define _DARWIN_C_SOURCE 1
 #include <stdarg.h>
 #include <errno.h>
 #include <unistd.h>
+#include <stdint.h>
+#include <time.h>
+#ifdef __APPLE__
+#include <sys/event.h>
+#else
+#include <poll.h>
+#endif
 extern char **environ;
 '''
 main = r'''
@@ -47,4 +54,5 @@ with tempfile.TemporaryDirectory() as directory:
         # The child cannot print until the parent has received and logged its PID.
         assert result.stdout.index('spawned pid=') < result.stdout.index('CHILD_REACHED')
         assert result.stdout.count('resumed pid=') == 4
+        assert result.stdout.count('exit event pid=') == 3
         print('PASS: native Darwin suspended-child spawn and SIGCONT path')

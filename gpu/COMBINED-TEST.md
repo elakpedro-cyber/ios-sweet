@@ -2,8 +2,9 @@
 
 One Actions run builds the XNU kernel and the `lemon-gpu-userspace` artifact
 in parallel. The latter is a rootfs overlay, not an installed phone image.
-It includes Mesa26.3.1/Freedreno, the EAGL shim, three test programs, a test
-runner and a launchd plist. Original Pixel3/HakiOS and Mesa notices accompany it.
+It includes Mesa26.3.1/Freedreno, the EAGL shim, the GPU tests, a test runner,
+a launchd plist and an optional CoreImage CPU fallback with its own pixel test.
+Original Pixel3/HakiOS and Mesa notices accompany it.
 
 All delivered Mach-O files target plain arm64/iOS16, Cortex-A53/ARMv8.0.
 The build checks file/segment bounds and every4KiB SHA256 code-signing slot.
@@ -19,6 +20,16 @@ plist's absolute path. Preserve the existing jobs. The standalone file alone
 did not launch the runner on the Redmi 9T test. Installation and boot flashing
 require the user's approval; none is done by the build scripts.
 
+With `lemonci=1`, the kernel inserts `/usr/lib/lemon-ci-fallback.dylib` only
+into SpringBoard. It overrides `CIContext initWithOptions:` to request Apple's
+`kCIContextUseSoftwareRenderer` option, addressing the observed null-PC crash
+in `CI::GLContext::init`. Other context options are preserved. This is a
+temporary CPU path for CoreImage, not GPU acceleration and not a persistent
+preference change. Its log is `/private/var/mobile/lemon-ci-springboard.log`.
+The build checks real CPU pixels with the override on macOS, then builds its
+iOS counterpart. iOS behavior still requires the phone test. See Apple's
+[CIContext initializer documentation](https://developer.apple.com/documentation/coreimage/cicontext/init%28options%3A%29).
+
 With `lemonmesa=1`, the runner:
 
 1. Tests actual IOConnect calls, mappings,80 GPU writes/fences and a shared
@@ -28,12 +39,27 @@ With `lemonmesa=1`, the runner:
 4. On success writes the current boot-session UUID to
    `/private/var/run/lemon-gpu-ready`, then restarts backboardd once.
 
+If `lemonci=1` is also present, it first runs an independent CoreImage CPU
+pixel test. A CPU result never substitutes for any of the three GPU checks.
+
 The shim accepts that marker only for the current boot. Missing/stale marker,
 failed tests, `/var/mobile/blueeagl.off`, `blueeagl=0` or its crash counter keep
 the software renderer. Pixel-skip/fake-test environment overrides are cleared
-by the runner. Its log is `/private/var/mobile/lemon-gpu-check.log`; allow up to
-eight minutes for the bounded sequence on a first boot (it normally ends sooner).
-Without `lemonmesa=1` the runner exits and no renderer environment is injected.
+by the runner. Its log is `/private/var/mobile/lemon-gpu-check.log`, opened
+before boot-argument/session queries so early errors cannot leave an old log
+looking current. Stage budgets are120/180/180 seconds, plus30 seconds for the
+optional CPU check; these are failure limits, not expected execution times.
+Darwin uses suspended spawn, a process-exit `kqueue` event, monotonic deadlines
+and actual exit-status checks. It does not call `sleep` in the supervisor.
+A blocked kernel syscall can still prevent progress: use logs rather than
+interpreting a black screen as a running test. Without `lemonmesa=1`, the
+runner logs that it is disabled and no GPU renderer environment is injected.
+
+The process sampler filters requested names before collecting process IDs,
+avoids unrelated transition waits, and retains each selected task while
+sampling it. With an explicit `sweetsample` list it takes six samples starting
+at45 seconds,30 seconds apart. Each scan logs its start, selected tasks and
+completion. Keep it limited to the test processes during bring-up.
 
 Kernel imports accept only wired RAM BGRA surfaces with valid geometry,
 four bytes per pixel and64-byte row pitch alignment. Physical panel/device

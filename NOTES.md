@@ -4,7 +4,78 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V45E RESULTS READ / NO USABLE STACKS (2026-12-05): user returnedTWRP
+V46 COMBINED GRAPHICS/UI PACKAGE PREPARED (2026-12-05): user explicitly
+asked "делай всё" after agreeing on two work groups: working graphics stack,
+then accelerated/stable UI. Preparing ONE combined kernel+userspace CI run,
+not claiming either group finished before phone results. No phone writes,
+reboot or newActions yet in preparation. Current phone staysTWRP withv45e
+FULLboot f476e7ddd7af2a8514f76670882cafaebe54d7a3d00c3045452dafd081279926;
+installedcontroller remainsv45d SHA3bf632eb2039dcecedb766ee10f1c3f1f103b214a464add8e1183ef7bee37673.
+
+New public0048-graphics-supervision-ci-fallback.patch changes three kernel
+files after0047: (1) opt-in lemonci=1 inserts ONLY /usr/lib/lemon-ci-fallback.dylib
+into SpringBoard; lemonmesa/backboardd path unchanged. Named AMFI90 policy
+adds SpringBoard/lemon-ci-test only underlemonci=1; off/default and other
+processes retainENOPOLICY. (2) sampler prefilters p_comm before PID collection,
+PROC_NOWAITTRANS, avoids nestedproc_name lookup, holds selectedtask reference
+underproc_lock. First45s then30s, six bounded scans; logs selectedtask+done.
+All three source diffs zero-fuzz roundtrip to v45 and reproduce localXNU
+/home/hadirpc/lemon-gpu-probe-xnu exactly. Bases private research/v46-patch-base.
+Canonical research/kern_exec_v46.c and sweet_amfi_v46.c saved; CP/userGPU
+allocation/submission code unchanged, not introducing speculative GPU DMA fixes.
+
+Controller opens fresh rawlog BEFORE any bootargs/session early return;
+logs disabled/errorstartup paths. Darwin supervised child remains suspended
+until kqueue NOTE_EXIT registered, then SIGCONT. Uses monotonic stage budgets
+and kevent1s waits, no sleep; waitpid only after process-exit event. Records
+before/after reap, fail-closed onanybadexit; timeout no blockingreap. Atomic
+sameboot readyfile writes use open/write/fsync/rename (no FILE buffering).
+Root GPU gate still requires all three REAL smoke/triangle/EAGL checks.
+Iflemonci1, independent30s CoreImage CPU pixeltest runs first and its result
+NEVER substitutes for a GPU check. CPUtestfailure logs independently; GPU
+pipeline may proceed. Kernel syscall blockage remains possible; do not
+promise stage time limits force an uninterruptible syscall to return.
+
+New gpu/lemon-ci-fallback.m temporarily overrides CIContext initWithOptions
+ONLY in SpringBoard or explicitlemon-ci-test. Copies existingoptions and sets
+Apple kCIContextUseSoftwareRenderer YES, preserving all otheroptions; no
+persistentpreferences, no globalOpenGLpatch/zero-functionpretending. Targets
+known SpringBoard CI::GLContext::init nullPC path. SpringBoard log
+/private/var/mobile/lemon-ci-springboard.log (bootUUID/PID/contextsuccess).
+New lemon-ci-test.m verifies override IMPactuallychanged and real16x16 BGRA
+red pixels forniloptions and explicitlyGPU-requestedoptions. Official Apple
+CIContext initWithOptions docs describe CPUoption; exactlocal20H392 initializer
+symbol0x1949a2f1c matches earlierstack. Actual iOS CPUbehavior NOT proven.
+NativeMacCPU pixeltest has60s subprocess limit, mustpass BEFORE iOSshim/test
+build. Rootfs overlay now10files (previous8 +CItest +CIdylib); deploy ALL
+requiredmatchingfiles BEFORE enabling newkernel flags or SpringBoard loader
+would fail. Keep cached launchd GPUjob531 entries; alreadyinstalled, do not
+replace whole launchdcache from stale copy. CIhostbinaries NOT packaged.
+
+gpu/build-lemon.sh runs native process-control tests +build-ci-fallback.sh
+before Mesa/EAGL build; all9MachO files signed4KiB andexistingbounds/platform/
+hashchecker coversnewfiles. Fullworkflow stages0048 as0129 and adds actual
+sampler hosttests; nativeMac kqueue/SIGCONT tests run inuserspacejob before
+actualCPU pixels andtargetbuild. ExistingMesa/KDK/ccache preserved.
+LocalWSL C11 -Wall -Wextra -Werror ASan/UBSan tests PASS forsuccess/nonzero/
+signal/missing/timeout processpaths (Linuxpollfallback only, Darwin kqueue
+awaitsCI), actual updateddyld policy/environment/marker and targeted sampler
+schedule/references/defaultoff modes. Bashsyntax/YAML/diffchecks pass.
+
+Prepared private research/build_gpu_v46_boot.py forNEWkernel artifact only:
+expectsnewCPU/samplermarkers, lemonmesa1+lemonci1, targeted6-process sampler includinglaunchd forpre-main failures,
+unchanged5CPUs/30Hz/touch/firmware. NOT run againstoldkernel. After ONE Actions
+launch STOP per user's standing preference; wait completionreport. AfterCI
+success downloadverify bothkernel+userspace manifests/digests, freshjournal
+read-only audit+freshCOW, install10fileoverlay root:wheel withvalidHFSjournal,
+then build/guardedflashnewboot usingCURRENTv45e fullhash. Read newcurrentboot
+controller+CI fallback+kernelSMP logs, then validate realMesa/EAGL andUI/FPS.
+Still-known driverlimits256retainedBO/16MiB perBO/128MiBwindow/no recycle or
+GPUprocessisolation remain; any laterresourceproblem belongs to validation,
+not a claim smoothness is solved. Do not equate hostpixeltests with phoneGPU
+PASS; no fake pixel-skip environment values allowed.
+
+HISTORICAL V45E RESULTS READ / NO USABLE STACKS (2026-12-05): user returnedTWRP
 following sampler boot. Read ONLY this turn; no new boot/rootfs writes,
 reboot or Actions. Saved research/lemon-v45e-log.bin/.txt (130934ringbytes,
 flush13) and research/v45e-phone-logs. Correct new sampler bootargs confirmed.

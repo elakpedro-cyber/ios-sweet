@@ -11,6 +11,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <stdint.h>
+#include <time.h>
+#ifdef __APPLE__
+#include <sys/event.h>
+#else
+#include <poll.h>
+#endif
 extern char **environ;
 #define READY "/private/var/run/lemon-gpu-ready"
 static void logmsg(const char *format,...)
@@ -30,6 +37,8 @@ static void logmsg(const char *format,...)
 static int run(char *const args[],unsigned seconds)
 {
     pid_t pid=-1;int status=0;
+    struct timespec started,now;
+    if(clock_gettime(CLOCK_MONOTONIC,&started))return 1;
     posix_spawnattr_t attributes;
     int error=posix_spawnattr_init(&attributes);
     if(error){logmsg("LEMON GPU CHECK: spawnattr init failed %d\n",error);return 1;}
@@ -46,50 +55,103 @@ static int run(char *const args[],unsigned seconds)
     if(pid<=0){logmsg("LEMON GPU CHECK: invalid child PID\n");return 1;}
     logmsg("LEMON GPU CHECK: spawned pid=%d timeout=%us\n",pid,seconds);
 #ifdef __APPLE__
+    int queue=kqueue();
+    struct kevent change,event;
+    EV_SET(&change,(uintptr_t)pid,EVFILT_PROC,EV_ADD|EV_ENABLE|EV_ONESHOT,NOTE_EXIT,0,NULL);
+    if(queue<0 || kevent(queue,&change,1,NULL,0,NULL)<0) {
+        logmsg("LEMON GPU CHECK: exit watcher failed errno=%d\n",errno);
+        if(queue>=0)close(queue);
+        kill(pid,SIGKILL);return 1;
+    }
     if(kill(pid,SIGCONT)) {
         logmsg("LEMON GPU CHECK: resume pid=%d failed errno=%d\n",pid,errno);
-        kill(pid,SIGKILL);waitpid(pid,&status,WNOHANG);return 1;
+        close(queue);kill(pid,SIGKILL);return 1;
     }
     logmsg("LEMON GPU CHECK: resumed pid=%d\n",pid);
 #endif
-    for(unsigned i=0;i<seconds;i++) {
+    unsigned next_log=0;
+#ifdef __APPLE__
+    int exited=0;
+#endif
+    for(;;) {
+        if(clock_gettime(CLOCK_MONOTONIC,&now))break;
+        time_t elapsed=now.tv_sec-started.tv_sec;
+        if(elapsed>=(time_t)seconds)break;
+        if(elapsed>=(time_t)next_log) {
+            logmsg("LEMON GPU CHECK: waiting pid=%d elapsed=%lds\n",pid,(long)elapsed);
+            next_log=(unsigned)elapsed+15;
+        }
+#ifdef __APPLE__
+        struct timespec interval={1,0};
+        int ready=kevent(queue,NULL,0,&event,1,&interval);
+        if(ready<0 && errno==EINTR)continue;
+        if(ready<0 || (ready && (event.flags&EV_ERROR))) {
+            logmsg("LEMON GPU CHECK: exit event failed errno=%d\n",errno);break;
+        }
+        if(ready && event.filter==EVFILT_PROC && event.ident==(uintptr_t)pid && (event.fflags&NOTE_EXIT)) {
+            logmsg("LEMON GPU CHECK: exit event pid=%d\n",pid);exited=1;
+        }
+        if(!exited)continue;
+#else
+        (void)poll(NULL,0,100);
+#endif
+        logmsg("LEMON GPU CHECK: reaping pid=%d\n",pid);
         pid_t result=waitpid(pid,&status,WNOHANG);
+        logmsg("LEMON GPU CHECK: reap result=%d status=%#x\n",result,status);
         if(result==pid) {
-            logmsg("LEMON GPU CHECK: pid=%d finished status=%#x poll=%u\n",pid,status,i);
+#ifdef __APPLE__
+            close(queue);
+#endif
+            logmsg("LEMON GPU CHECK: pid=%d finished status=%#x\n",pid,status);
             return !WIFEXITED(status) || WEXITSTATUS(status)!=0;
         }
         if(result<0 && errno!=EINTR) {
             logmsg("LEMON GPU CHECK: pid=%d waitpid failed errno=%d\n",pid,errno);
+#ifdef __APPLE__
+            close(queue);
+#endif
             return 1;
         }
-        if(i && i%15==0) logmsg("LEMON GPU CHECK: waiting pid=%d poll=%u\n",pid,i);
-        sleep(1);
     }
+#ifdef __APPLE__
+    close(queue);
+#endif
     logmsg("LEMON GPU CHECK: pid=%d timed out; sending SIGKILL\n",pid);
     kill(pid,SIGKILL);
     /* A stuck kernel teardown must not turn a bounded test into an endless wait. */
-    pid_t result=waitpid(pid,&status,WNOHANG);
-    logmsg("LEMON GPU CHECK: timeout reap pid=%d result=%d status=%#x\n",pid,result,status);
     return 1;
 }
 int main(void)
 {
-    char arguments[4096]={0},session[128]={0};size_t size=sizeof(arguments)-1;
-    if(sysctlbyname("kern.bootargs",arguments,&size,NULL,0)) return 1;
-    int enabled=0;
-    for(char *p=arguments;*p;) {
-        size_t n=strcspn(p," ");if(n==11 && !memcmp(p,"lemonmesa=1",11)) enabled=1;
-        p+=n;if(*p)p++;
-    }
-    if(!enabled)return 0;
-    size=sizeof(session)-1;if(sysctlbyname("kern.bootsessionuuid",session,&size,NULL,0) || !session[0])return 1;
     int log=open("/private/var/mobile/lemon-gpu-check.log",O_WRONLY|O_CREAT|O_TRUNC|O_APPEND,0644);
     if(log<0)return 1;
     dup2(log,1);dup2(log,2);close(log);
+    logmsg("LEMON GPU CHECK: controller start pid=%d\n",getpid());
+    unlink(READY);
+    char arguments[4096]={0},session[128]={0};size_t size=sizeof(arguments)-1;
+    if(sysctlbyname("kern.bootargs",arguments,&size,NULL,0)) {
+        logmsg("LEMON GPU CHECK: bootargs failed errno=%d\n",errno);return 1;
+    }
+    int enabled=0,ci=0;
+    for(char *p=arguments;*p;) {
+        size_t n=strcspn(p," ");if(n==11 && !memcmp(p,"lemonmesa=1",11)) enabled=1;
+        if(n==9 && !memcmp(p,"lemonci=1",9))ci=1;
+        p+=n;if(*p)p++;
+    }
+    if(!enabled){logmsg("LEMON GPU CHECK: disabled by bootargs\n");return 0;}
+    size=sizeof(session)-1;if(sysctlbyname("kern.bootsessionuuid",session,&size,NULL,0) || !session[0]) {
+        logmsg("LEMON GPU CHECK: boot session failed errno=%d\n",errno);return 1;
+    }
     mkdir("/private/var/run",0755);
-    unlink(READY);logmsg("LEMON GPU CHECK: boot %s\n",session);
+    logmsg("LEMON GPU CHECK: boot %s\n",session);
     unsetenv("GLES_TRIANGLE_NO_PIXELS");unsetenv("EAGL_TEST_NO_PIXELS");unsetenv("BLUEEAGL_FORCE");
     setenv("FD_MESA_DEBUG","noubwc,sysmem",1);setenv("BLUEDRM_DEBUG","1",1);
+    if(ci) {
+        char *cpu[]={"/usr/local/bin/lemon-ci-test",NULL};
+        logmsg("LEMON GPU CHECK: independent CoreImage CPU check\n");
+        int failed=run(cpu,30);
+        logmsg("LEMON GPU CHECK: CoreImage CPU check %s\n",failed?"FAIL":"PASS");
+    }
     char *smoke[]={"/usr/local/bin/lemon-gpu-smoke",NULL};
     char *triangle[]={"/usr/local/bin/gles-triangle",NULL};
     char *surface[]={"/usr/local/bin/eagl-test","both",NULL};
@@ -97,9 +159,13 @@ int main(void)
         logmsg("LEMON GPU CHECK: FAIL; renderer remains software\n");return 1;
     }
     const char *temporary=READY ".tmp";
-    FILE *f=fopen(temporary,"w");if(!f)return 1;
-    if(fprintf(f,"%s\n",session)<0 || fflush(f) || fsync(fileno(f))) { fclose(f);unlink(temporary);return 1; }
-    if(fclose(f) || rename(temporary,READY))return 1;
+    int marker=open(temporary,O_WRONLY|O_CREAT|O_TRUNC,0644);
+    if(marker<0)return 1;
+    size_t length=strlen(session);session[length++]='\n';
+    int failed=write(marker,session,length)!=(ssize_t)length;
+    if(fsync(marker))failed=1;
+    if(close(marker))failed=1;
+    if(failed || rename(temporary,READY)){unlink(temporary);return 1;}
     logmsg("LEMON GPU CHECK: PASS Mesa pixels + IOSurface; enabling renderer for this boot\n");
     char *restart[]={"/bin/launchctl","kill","SIGTERM","system/com.apple.backboardd",NULL};
     return run(restart,15);

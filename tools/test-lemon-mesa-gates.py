@@ -36,11 +36,11 @@ header=r'''
 #define CAST_USER_ADDR_T(p) ((uint64_t)(uintptr_t)(p))
 typedef uint64_t user_addr_t;
 struct proc{int pid;};
-static int enabled,exists,deny,putNames;
+static int enabled,ci,exists,deny,putNames;
 static const char *process="backboardd";
 static uint64_t answer;
 static struct{uint64_t input,output;} input;
-static int PE_parse_boot_argn(const char *n,void *out,unsigned size){assert(!strcmp(n,"lemonmesa") && size==4);*(int*)out=enabled;return exists;}
+static int PE_parse_boot_argn(const char *n,void *out,unsigned size){assert(size==4);if(!strcmp(n,"lemonci")){*(int*)out=ci;return ci!=0;}assert(!strcmp(n,"lemonmesa"));*(int*)out=enabled;return exists;}
 static int proc_pid(struct proc *p){return p->pid;}
 static void proc_name(int pid,char *out,unsigned size){assert(pid==1);snprintf(out,size,"%s",process);}
 static int copyin(uint64_t address,void *out,unsigned size){if(deny || address!=(uintptr_t)&input)return EFAULT;memcpy(out,&input,size);return 0;}
@@ -72,6 +72,14 @@ int main(void){
     process="SpringBoard";image.ip_vp=(void*)process;image.ip_argspace=1024;image.ip_envc=0;
     assert(!inject(&image) && !image.ip_envc);
     enabled=0;process="backboardd";image.ip_vp=(void*)process;assert(!inject(&image) && !image.ip_envc);
+    process="SpringBoard";image.ip_vp=(void*)process;ci=2;
+    assert(lemon_mesa_dyld_policy(&p,90,(uintptr_t)&input)==ENOPOLICY);
+    assert(!inject(&image) && !image.ip_envc);
+    ci=1;assert(!lemon_mesa_dyld_policy(&p,90,(uintptr_t)&input) && answer==0x73);
+    assert(!inject(&image) && image.ip_envc==1 && !strcmp(saved,"DYLD_INSERT_LIBRARIES=/usr/lib/lemon-ci-fallback.dylib"));
+    process="lemon-ci-test";assert(!lemon_mesa_dyld_policy(&p,90,(uintptr_t)&input));
+    process="unrelated";assert(lemon_mesa_dyld_policy(&p,90,(uintptr_t)&input)==ENOPOLICY);
+    ci=0;
     unlink(LEMON_READY_FILE);assert(!lemon_tests_passed());
     FILE *f=fopen(LEMON_READY_FILE,"w");assert(f);fputs("boot-OLD\n",f);fclose(f);assert(!lemon_tests_passed());
     f=fopen(LEMON_READY_FILE,"w");assert(f);fputs("boot-A\n",f);fclose(f);assert(lemon_tests_passed());

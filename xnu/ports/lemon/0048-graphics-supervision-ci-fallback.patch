@@ -1,0 +1,114 @@
+--- a/bsd/kern/kern_exec.c
++++ b/bsd/kern/kern_exec.c
+@@ -5743,18 +5743,24 @@
+ 
+ #if defined(ARM64_BOARD_CONFIG_SWEET) && defined(LEMON_4K)
+ 	/* Explicitly opted-in local renderer; all other exec environments unchanged. */
+-	int lemonmesa=0;
+-	if (PE_parse_boot_argn("lemonmesa", &lemonmesa, sizeof(lemonmesa)) && lemonmesa==1) {
++	int lemonmesa=0,lemonci=0;
++	(void)PE_parse_boot_argn("lemonmesa",&lemonmesa,sizeof(lemonmesa));
++	(void)PE_parse_boot_argn("lemonci",&lemonci,sizeof(lemonci));
++	if (lemonmesa==1 || lemonci==1) {
+ 		const char *name=vnode_getname(imgp->ip_vp);
+-		bool target=name && !strcmp(name,"backboardd");
++		const char *env=NULL;
++		bool renderer=name && lemonmesa==1 && !strcmp(name,"backboardd");
++		if (renderer) env="DYLD_INSERT_LIBRARIES=/usr/lib/blueeagl.dylib";
++		else if (name && lemonci==1 && !strcmp(name,"SpringBoard"))
++			env="DYLD_INSERT_LIBRARIES=/usr/lib/lemon-ci-fallback.dylib";
+ 		if (name) vnode_putname(name);
+-		if (target) {
+-			static const char env[]="DYLD_INSERT_LIBRARIES=/usr/lib/blueeagl.dylib";
++		if (env) {
+ 			if (imgp->ip_argspace<new_ptr_size) { error=E2BIG;goto bad; }
+ 			error=exec_add_user_string(imgp,CAST_USER_ADDR_T(env),UIO_SYSSPACE,TRUE);
+ 			if (error) goto bad;
+ 			imgp->ip_argspace-=new_ptr_size;imgp->ip_envc++;
+-			printf("LEMON MESA: renderer environment added for backboardd\n");
++			if (renderer) printf("LEMON MESA: renderer environment added for backboardd\n");
++			else printf("LEMON CI: CPU fallback environment added for SpringBoard\n");
+ 		}
+ 	}
+ #endif
+--- a/bsd/kern/sweet_amfi.c
++++ b/bsd/kern/sweet_amfi.c
+@@ -375,10 +375,16 @@
+ static int
+ lemon_mesa_dyld_policy(struct proc *p, int call, user_addr_t arg)
+ {
+-	int enabled=0;char name[MAXCOMLEN+1]={0};
+-	if (call!=90 || !PE_parse_boot_argn("lemonmesa",&enabled,sizeof(enabled)) || enabled!=1) return ENOPOLICY;
++	int enabled=0,ci=0;char name[MAXCOMLEN+1]={0};
++	if (call!=90) return ENOPOLICY;
++	(void)PE_parse_boot_argn("lemonmesa",&enabled,sizeof(enabled));
++	(void)PE_parse_boot_argn("lemonci",&ci,sizeof(ci));
++	if (enabled!=1 && ci!=1) return ENOPOLICY;
+ 	proc_name(proc_pid(p),name,sizeof(name));
+-	if (strcmp(name,"backboardd") && strcmp(name,"eagl-test") && strcmp(name,"gles-triangle") && strcmp(name,"lemon-gpu-smoke")) return ENOPOLICY;
++	bool gpu=enabled==1 && (!strcmp(name,"backboardd") || !strcmp(name,"eagl-test") ||
++	    !strcmp(name,"gles-triangle") || !strcmp(name,"lemon-gpu-smoke"));
++	bool cpu=ci==1 && (!strcmp(name,"SpringBoard") || !strcmp(name,"lemon-ci-test"));
++	if (!gpu && !cpu) return ENOPOLICY;
+ 	struct { uint64_t input;user_addr_t output; } args;
+ 	int error=copyin(arg,&args,sizeof(args));
+ 	if (error) return error;
+--- a/bsd/dev/sweet_sample.c
++++ b/bsd/dev/sweet_sample.c
+@@ -10,7 +10,7 @@
+  * with tools/sweet-crash.py). A thread blocked in a syscall shows the
+  * syscall stub in pc and its caller in lr/bt.
+  *
+- * First sample 90 s after start, then every 120 s, 40 samples at most.
++ * First sample 45 s after start, then every 30 s, 6 samples at most.
+  */
+ #include <sys/param.h>
+ #include <sys/systm.h>
+@@ -44,17 +44,29 @@
+ 	return false;
+ }
+ 
++/* Filter while proc_iterate builds its PID list, before any transition wait. */
++static int
++sweet_sample_filter(proc_t p, __unused void *arg)
++{
++	return sweet_sample_wanted(p->p_comm);
++}
++
+ extern void sweet_sample_task(const char *name, int pid, task_t task);  /* osfmk/kern/exception.c */
+ 
+ static int
+ sweet_sample_proc(proc_t p, __unused void *arg)
+ {
+ 	char name[32];
+-	proc_name(proc_pid(p), name, sizeof(name));
++	strlcpy(name, p->p_comm, sizeof(name));
+ 	if (sweet_sample_wanted(name)) {
++		printf("SMP selected %s[%d]\n",name,proc_pid(p));
++		proc_lock(p);
+ 		task_t task = proc_task(p);
++		if (task != TASK_NULL) task_reference(task);
++		proc_unlock(p);
+ 		if (task != TASK_NULL) {
+ 			sweet_sample_task(name, proc_pid(p), task);
++			task_deallocate(task);
+ 		}
+ 	}
+ 	return PROC_RETURNED;
+@@ -70,11 +82,12 @@
+ 	if (sweet_sample_names[0] == '-') {
+ 		return;
+ 	}
+-	(void)tsleep(&chan, PZERO, "sweetsmp", 90 * hz);
+-	for (int i = 0; i < 40; i++) {
++	(void)tsleep(&chan, PZERO, "sweetsmp", 45 * hz);
++	for (int i = 0; i < 6; i++) {
+ 		printf("SMP --- sample %d\n", i);
+-		proc_iterate(PROC_ALLPROCLIST, sweet_sample_proc, NULL, NULL, NULL);
+-		(void)tsleep(&chan, PZERO, "sweetsmp", 120 * hz);
++		proc_iterate(PROC_ALLPROCLIST | PROC_NOWAITTRANS, sweet_sample_proc, NULL, sweet_sample_filter, NULL);
++		printf("SMP --- sample %d done\n",i);
++		(void)tsleep(&chan, PZERO, "sweetsmp", 30 * hz);
+ 	}
+ }
+ 
