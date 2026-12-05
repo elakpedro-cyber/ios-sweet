@@ -4,7 +4,29 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V45B LOGS ANALYZED / RUNNER DIAGNOSTICS PREPARED (2026-12-05): user
+GPU RUNNER ONLY CI QUEUED / INSTALL PENDING (2026-12-05): user said
+"установи" following diagnostic runner plan. No new native binary existed,
+so added .github/workflows/gpu-check.yml: build ONLY lemon-gpu-check with
+Xcode16.4/iPhoneOS arm64 A53/iOS16 flags,4KiB codesign +existing slot/platform
+checker, upload runner+SHA256SUMS. No Mesa/kernel/dependency downloads.
+Pushed ac42d3e7c917d9b5812fed5d800798fe97cf41f8 to fork branch
+lemon-gpu-runner (existing xnu push workflow only matches lemon-bringup,
+so heavy kernel/Mesa run not triggered). ONE run confirmed queued:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47531457219
+Stopped after launch per user's persistent Actions preference; await user
+completion report. Windows Python lacked yaml; WSL PyYAML validation passed.
+User installation authorization persists for this runner update. Next: verify
+run exactSHA/success +artifact ZIP digest+manifest +4KiB signatures, download
+only this runner. Read current phone TWRP/target/size/unmounted/protected hashes;
+fresh journal audit/checkpoint +fresh readonly-backed localCOW, replace only
+/usr/local/bin/lemon-gpu-check preserving root:wheel0755, verify new filehash,
+postfsck+journal empty BEFORE export; guarded changed-sector install/readback.
+Do not repeat whole rootfs/Mesa install or flash kernel (same v45 sufficient).
+Phone NOT modified/rebooted this turn; do not claim installed. After install,
+start diagnostic boot under authorized test scope and read stage/exit status
+on TWRP return. Preserve new logs separately (v45c), avoid stale COW bases.
+
+HISTORICAL V45B LOGS ANALYZED / RUNNER DIAGNOSTICS PREPARED (2026-12-05): user
 reported white fragment again, returned TWRP, asked investigation while away.
 Read ONLY, phone remains TWRP. No flash/rootfs writes/reboot/Actions this turn.
 Saved research/lemon-v45b-log.bin/.txt (ring total134945bytes,flush16),
