@@ -4,6 +4,11 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V42 REBOOT REQUESTED: user explicitly instructed "ну чё ждешь перезапускай".
+adb reboot returned0 after verified flash. Await boot observation; no claim
+of PAS/draw success until persistent log read. Let phone run2-3minutes after
+clock screen (if it appears), then user returns TWRP for tail-log extraction.
+
 V42 FLASHED, NOT REBOOTED: user explicitly said "прошивай" after connecting
 TWRP. research/flash_v42.py verified exact image size/hash, prior full v41
 boot hash, boot target/dev/sde49 and134217728bytes, recovery/dtbo hashes.
