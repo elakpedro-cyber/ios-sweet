@@ -4,6 +4,18 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+Run47506565161 FAILED before compilation: staging Python lacks tarfile's
+extractall(filter=...) keyword. User requested fix. Replaced bulk extraction
+with extractfile/read/write for regular files only, rejecting absolute and
+parent paths; pinned archive SHA256 remains checked before any target writes.
+No source/firmware/kernel changes. Actual offline staging test rerun with
+tarfile.extract/extractall explicitly disabled via sitecustomize and network
+tools blocked: all30 output files byte-identical to working baseline;
+duplicate/corrupt archive rejection and non-SWEET skip pass. Shell/YAML/
+workflow checks pass. No actual old Python runtime available locally; path
+uses long-established pathlib/tarfile APIs only. No phone I/O. Push once
+and stop after recording new Actions run.
+
 BearSSL OFFLINE FIX: attempt2 of47504384746 also failed BEFORE compilation
 with upstream HTTP502/RPC disconnect. User requested fixing/removing download.
 Stored only the30 required BearSSL source/license files in

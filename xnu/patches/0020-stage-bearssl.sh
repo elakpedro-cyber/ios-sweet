@@ -18,7 +18,14 @@ target = Path('libkern/crypto/sweet_bearssl')
 if target.exists():
     raise SystemExit(f'refusing to overwrite existing AES source: {target}')
 with tarfile.open(source, 'r:gz') as archive:
-    archive.extractall(target, filter='data')
+    for member in archive.getmembers():
+        path = Path(member.name)
+        if not member.isfile() or path.is_absolute() or '..' in path.parts:
+            raise SystemExit(f'invalid BearSSL archive entry: {member.name}')
+        output = target / path
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with archive.extractfile(member) as data:
+            output.write_bytes(data.read())
 # XNU exports machine/limits.h instead of the userspace limits.h.
 header = target / 'src/inner.h'
 text = header.read_text()
