@@ -11,7 +11,10 @@ unsigned int) and unsigned int(ppnum_t). Added matching private externs,
 as already used for pmap_find_phys. No other compiler errors in full log
 research/v42-retry-ci-failed.txt. Actual stage1 ASan/UBSan and real SMCCC
 ARMv8.0 compile pass again; patch/ADT packaging checks pass. No phone I/O,
-no boot prepared. Commit/push correction once and stop after recording CI.
+no boot prepared. Fix pushed bb66d6b52fdbee1f036992f273f8ddf529f93fe9;
+run47504384746 confirmed queued for that SHA:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47504384746
+STOP after launch; wait for user completion report, no phone writes/start.
 
 Run47500387029 FAILED at Build: stage1.c and CP.c could not resolve
 <bsd/dev/lemon_gpu_stage1.h>. The header is local to both sources, so changed
