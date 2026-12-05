@@ -4,6 +4,26 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V50 DIAGNOSTIC KERNEL INSTALLED / REBOOT COMMANDED (2026-12-06): user said
+"готово". Run47570074061 SUCCESS exact0f50fc6a11083175432dbefe2a5be41c29f1821f;
+allkernel/nativechecksPASS includingnewlifecycle andsampler. Downloaded ONLY
+kernelartifact15954002887 ZIP67054020 SHA11254b14db32232df0c4ae2536546b63bac60a4cc776e43661e44dac5ae14383;
+ZIPbounds/manifest verified, kernelSHA4cd6b426f469c1b670879c1c963d7fe336165cd3ca465d699cb1f0d66be4a1e1.
+research/build_gpu_v50_boot.py verifiedAndroidv2layout/ADT/stockDTB/firmware/
+loader/RAM/payloadbounds. Argsunchangedv46 pluslemongputrace=1 (552bytes),
+cpus5/mode8/30Hz/touch/mesa/ci preserved. Newprefix17088512bytes/4172blocks SHA
+6b2e26bb76a2cece689b26423107bf53246f4156e348fdd216ef1f0b094ef0f8
+shim/out/lemon-gpu-stage1-v50/boot-lemon-gpu-stage1-v50.img.
+Bootguard matchedprevious8bcd6c48...; EXACT134217728bytepreviousbootbackup
+research/v50-previous-full-boot.img SHA8bcd6c489d5ea062a91f6f26bae679e6ae7795eac24606939fd915614508c3cd.
+research/flash_gpu_v50.py wroteONLYboot/readbackprefix/protectedchecksPASS.
+NEWFULLbootSHA94ce522bb26618ea478a78d7e0f03cb81dcdb75fd9836086a945b85717d27288.
+Recovery/dtbo unchanged, NOuserdatawrites/rootfsoverlay. NormalXNUjournalreplay
+retained. Userspacev49 unchanged. adb reboot returned0. Await~3minfromreboot,
+thenTWRP andreadNEWpersistentkernelring LEMON SPAWN/LEMON EXIT (actualprefixes
+LEMON). Lookforenter/fork/activate/signature/return andstatus/jetsam/reason.
+No runtimeproofyet, no newCI thisinstallationturn.
+
 V50 DIAGNOSTIC FULL CI STARTED: run47570074061 in_progress exact
 0f50fc6a11083175432dbefe2a5be41c29f1821f fork/lemon-bringup.
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47570074061
