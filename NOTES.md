@@ -4,6 +4,22 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V53 MINIMAL SUPERVISOR RESTORED / REBOOT COMMANDED (2026-12-06): continued
+sameauthorizedfix/accelerationtask afterfindingv52pre-mainidleexit. ReusedEXACT
+v51phone-proven8360157aa30b0d7bcade346993854c966160d1c12d316a4355bc9d92b740eaf4
+runner, libSystemONLY+all4KiBsignaturesverified. No newCIrequired.
+Freshv53journal/COWpre/postfsckOK, cachedlaunchdunchanged, rootwheel0755.
+Bundle research/gpu-v53-phone-update 5ranges/20480bytes,
+afterSHA ef22d1adaba4f56ee1b27887359415172bff69351632be08c77a4881d7386d02.
+Guardedinstaller checkedallpreimages/protectedhashes, wrote/readbackall5 and
+recheckedall; journalstart=end0x31c400. Boot94ce522bb26618ea478a78d7e0f03cb81dcdb75fd9836086a945b85717d27288,
+recovery/dtbo unchanged. ALLv52Mesa/EAGLlibs retained; onlysupervisorreplaced.
+adb reboot returned0. Await~6min thenTWRP, readNEWbootUUID+guardheld+actual
+smokeexit0/MesaPIXELS/EAGL/ready/restart. v52controllerlogwasSTALEv51 untilnew
+mainstart; MUSTchecknewUUID/kernelcorrelation. Sourcefix/checkercommit9ca3e43
+localonly, notpushed toavoidunrequestedCI. Futurefullbuildusesonlysmokeframeworks
+andassertsminimalcontrollerdeps. No runtimeGPUaccelerationproofyet.
+
 V52 PRE-MAIN REGRESSION FOUND / V53 REUSE PREPARED (2026-12-06): user returned
 TWRP. Readonlykernelring research/lemon-v52-log.bin/.txt188673bytes flush53,
 v52-phone-logs. Kernelshowscontroller80idleexitSIGKILL reason1:9 again BEFORE
