@@ -4,6 +4,17 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V42 FLASHED, NOT REBOOTED: user explicitly said "прошивай" after connecting
+TWRP. research/flash_v42.py verified exact image size/hash, prior full v41
+boot hash, boot target/dev/sde49 and134217728bytes, recovery/dtbo hashes.
+Wrote17088512bytes/4172blocks; boot prefix SHA matches image
+753b067918331a77cc16a517dff445d2741f70ccead7118e934e55cfca0c9827.
+New full boot SHA c435a4f719e854d03b73d208035ab7ef7f6e694bf7a39398e7addee75452dcfa.
+Recovery/dtbo unchanged; userdata not touched. Private result
+research/v42-flash-result.txt. Remains TWRP, no reboot performed (announced
+flash only). Await user launch instruction; then clock/use2-3minutes,
+return TWRP/read tail log to verify actual PAS/draw result. No Actions launched.
+
 V42 READY, NOT FLASHED: run47507256919 SUCCESS, all steps passed, exact
 SHA953cbf3e30290fee1f0a55bfb391842d3eead63e. Downloaded xnu-kernel artifact
 15926644547, ZIP66996959bytes/digest65fefa59af99efe84e761a63de5aedd080966de12374d545c07a251f0c233415
