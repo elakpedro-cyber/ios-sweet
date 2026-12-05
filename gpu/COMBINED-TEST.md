@@ -108,3 +108,10 @@ Patch0006 zero-initializes the command table and adds error-field diagnostics.
 This addresses a source-level incompatibility; the exact rejected field in the
 v51 phone packet was not logged. The next phone result is still required.
 The separate `gpu-mesa.yml` workflow builds the userspace package without XNU.
+
+The test supervisor must link only libSystem, unlike the GPU smoke test.
+Linking IOKit/IOSurface/CoreFoundation into the supervisor caused the full v52
+package to die from idle exit during dyld/Objective-C initialization, before
+its main function could acquire the busy state. The binary checker now rejects
+these extra dependencies. The previously verified minimal v51 supervisor can
+be used with the updated Mesa libraries without rebuilding them.

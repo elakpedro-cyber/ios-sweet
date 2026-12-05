@@ -12,9 +12,13 @@ for binary in bluegl.dylib; do cp "$H/pixel3/mesa-ios/out/$binary" "$O/rootfs/us
 for binary in blueeagl.dylib blueeagl-gl.dylib; do cp "$H/pixel3/eagl-ios/out/$binary" "$O/rootfs/usr/lib/"; done
 cp "$H/pixel3/mesa-ios/out/gles-triangle" "$H/pixel3/eagl-ios/out/eagl-test" "$O/rootfs/usr/local/bin/"
 for binary in lemon-gpu-smoke lemon-gpu-check; do
+    frameworks=()
+    if [ "$binary" = lemon-gpu-smoke ]; then
+        frameworks=(-framework IOKit -framework IOSurface -framework CoreFoundation)
+    fi
     xcrun --sdk iphoneos clang -arch arm64 -mcpu=cortex-a53 -march=armv8-a+crypto -mno-outline-atomics \
         -miphoneos-version-min=16.0 -O2 -Wall -Wextra -Werror -I"$H" -I"$H/pixel3/mesa-ios/build/sdk-headers" "$H/$binary.c" \
-        -framework IOKit -framework IOSurface -framework CoreFoundation -o "$O/rootfs/usr/local/bin/$binary"
+        ${frameworks[@]+"${frameworks[@]}"} -o "$O/rootfs/usr/local/bin/$binary"
     codesign -f -s - --pagesize 4096 "$O/rootfs/usr/local/bin/$binary"
 done
 cp "$H/com.lemon.gpu-check.plist" "$O/rootfs/System/Library/LaunchDaemons/"

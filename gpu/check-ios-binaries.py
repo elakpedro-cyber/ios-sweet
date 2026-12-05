@@ -11,13 +11,17 @@ for path in args.files:
     data=path.read_bytes()
     magic,cpu,subtype,kind,commands,total=struct.unpack_from('<6I',data)
     assert (magic,cpu,subtype)==(0xfeedfacf,0x100000c,0),path
-    at=32;signature=None;platform=False
+    at=32;signature=None;platform=False;libraries=[]
     for _ in range(commands):
         command,size=struct.unpack_from('<II',data,at)
         assert size>=8 and at+size<=32+total<=len(data),path
         if command==0x19:
             va,span,offset,length=struct.unpack_from('<4Q',data,at+24)
             assert not(va&4095) and not(span&4095) and length<=span and offset+length<=len(data),path
+        elif command in (0xc,0x80000018,0x8000001f,0x80000023):
+            name,=struct.unpack_from('<I',data,at+8)
+            assert 24<=name<size,path
+            libraries.append(data[at+name:at+size].split(b'\0')[0].decode())
         elif command==0x32:
             target,minimum=struct.unpack_from('<II',data,at+8)
             assert target==2 and minimum==0x100000,path
@@ -28,6 +32,8 @@ for path in args.files:
             signature=(offset,length)
         at+=size
     assert platform and signature,path
+    if path.name=='lemon-gpu-check':
+        assert libraries==['/usr/lib/libSystem.B.dylib'],(path,'supervisor must not load graphics frameworks before its idle-exit guard',libraries)
     offset,length=signature
     magic,span,count=struct.unpack_from('>3I',data,offset)
     assert magic==0xfade0cc0 and span<=length and count<32,path

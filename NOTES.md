@@ -4,6 +4,27 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V52 PRE-MAIN REGRESSION FOUND / V53 REUSE PREPARED (2026-12-06): user returned
+TWRP. Readonlykernelring research/lemon-v52-log.bin/.txt188673bytes flush53,
+v52-phone-logs. Kernelshowscontroller80idleexitSIGKILL reason1:9 again BEFORE
+anyspawn. ControllerfileisSTALEUUIDA08CF344... fromv51, notcurrentbootoutput;
+DO NOTinterpret itsoldtrianglefailureasv52runtimeproof. NewSMPsamples0/1
+showdyld/ObjC/libSysteminitializersbeforemain, research/v52-symbols.txt.
+Rootsourcefullgpu/build-lemon.sh linkedBOTHsmokeANDsupervisor againstIOKit,
+IOSurface,CoreFoundation. ConfirmedMachOdependencies: v51shortbinaryONLY
+libSystem; v52fullbinaryall3extra frameworks. This delaysbeforehold_active
+(firstinmain) andallowsidleexitbeforeownassertion. Ioverlooked thisdifference
+wheninstallingfullv52package. Mesa0006hasNOTbeenexercisedonphonethisboot.
+Fixsource: onlysmokegetsgraphicsframeworks; controllerlinkminimal. Addedhard
+MachOcheckerregression: lemon-gpu-check mustloadONLYlibSystem.B.dylib.
+Knownv51minimalbinarypasses; v52fullbinaryfailsEXPECTEDdependencyguard.
+BashsyntaxPASSafterLFnormalization. No newbuildneeded: reuseEXACTphone-proven
+v51runner8360157aa30b0d7bcade346993854c966160d1c12d316a4355bc9d92b740eaf4,
+keepALLv52Mesa/EAGLlibs. Freshv53audit17transactions/1464latesthome sectors
+ALLmatchdisk; preparingfreshlocalCOWonlyrunner. Bootguard94ce522b...(v50).
+No newCI; pendingguardedinstall/reboot. Futurefullbuildcannotreintroduceextra
+startupdependencies silently. NoGPUgateweakening.
+
 V52 GRAPHICS USERSPACE INSTALLED / REBOOT COMMANDED (2026-12-06): user said
 "готово". Run47574479008 SUCCESS exact2c2c98c6409637a3903a4aa34be878c8f68edf40;
 Mesaonlyworkflow actualrebuild5m38/nativeprocess/idle/CIhostchecks andall9iOS
