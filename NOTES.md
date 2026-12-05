@@ -20,7 +20,10 @@ version or v42 GPU changes. research/check_bearssl_offline.py ran actual
 script in copied CI layout with git/curl/wget blocked: all30 output files
 byte-identical to prior working baseline, existing target/corrupt archive
 rejected, non-SWEET skipped. Shell/YAML/cache checks pass. No phone I/O.
-Commit/push once, record the run, STOP after Actions launch.
+Pushed38e7ea25f2c9374a1589d989dd4d77cf68a1c807; run47506565161 confirmed
+in_progress for exact SHA:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47506565161
+STOP after launch; user reports completion. No phone writes/start.
 
 Run47504384746 attempt1 FAILED BEFORE compilation: official BearSSL git
 server returned HTTP502 in0020-stage-bearssl.sh. Buildtree packaging failed
