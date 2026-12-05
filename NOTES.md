@@ -4,6 +4,23 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V44 HARDWARE SELFTEST SUCCESS: user returned TWRP, read-only read_v44_log.py
+saved research/lemon-v44-log.bin/.txt (133485bytes/flush15), NEW USER log.
+No panic(. Prior CP checkpoints1f, PAS auth and64x64 offscreen result7 pass.
+USER tables ready1, VA40000000/size04000000,135168bytes retained.
+Real IOBufferMemoryDescriptor BOs: IB40000000/output40001000,4096bytes each.
+Actual80 indirect GPU MEM_WRITEs/output checks/queue fence checks/ring wrap/
+handle-close selftest PASS. Development msm API published. This verifies
+the C++ BO creation/submission helpers and C backend on actual A610, NOT yet
+a userspace IOConnectMapMemory/copyin boundary or Mesa shader render.
+No new Actions/phone writes/reboot. Phone TWRP/v44 full boot
+8203d803cca24b1260fda4d991c0dda4a48622428a7bd1d8afffc7787ce88cbe.
+
+Next: real userspace API smoke test + Mesa offscreen rendering; then imports/
+IOSurface/display integration and activation. Keep MesaSubmissionReady=false
+until those are verified. Preserve developer limits/retention documented below.
+User explicitly said ignore SpringBoard; do not investigate it now.
+
 V44 FLASHED AND REBOOT REQUESTED: user answered "да" to flash AND start.
 research/flash_v44.py passed previous full v43 boot, target/size and protected
 hash guards. Wrote17088512bytes/4172blocks, readback prefix matches image

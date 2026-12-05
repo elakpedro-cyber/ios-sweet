@@ -26,7 +26,13 @@ no Pixel 3 kernel, clock, regulator, SMMU or GMU initialization was copied.
 
 ## Checks performed
 
-### v44 development msm interface (patch0046, hardware pending)
+### v44 development msm interface (patch0046, kernel selftest verified)
+
+Actual v44 created the two wired BOs at GPU VA`0x40000000`/`0x40001000`,
+completed80 indirect GPU writes with matching outputs/fences and ring wrap,
+closed the handle and published the development service. No kernel panic
+was recorded. This proves the kernel BO/submission helpers and A610 backend;
+userspace IOConnect mapping/copyin and actual Mesa rendering remain untested.
 
 Extends the v43 A610 backend with GEM_NEW/INFO/CLOSE, client memory mapping,
 bounded indirect-buffer submission, CPU_PREP/FINI, synchronous queue fences
@@ -49,7 +55,8 @@ and the actual C table/ring code with an independent4KiB walker/PM4 model.
 They cover handle ownership, copyin/size/range checks, queue fences, closed
 handles, allocation/TLB/timeout/fence failures, retained memory and ring wrap.
 The49-case CP regression and actual ARMv8.0 CP compilation also pass. Full
-macOS XNU/IOKit compilation and hardware selftest remain pending.
+macOS XNU/IOKit compilation and the kernel hardware selftest now pass;
+userspace/Mesa validation and display integration remain pending.
 
 ### v43 protected draw checkpoint (patch0044/0045, hardware verified)
 
