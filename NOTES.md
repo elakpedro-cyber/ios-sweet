@@ -2,7 +2,44 @@
 
 ## Local Redmi 9T NFC port handoff (2026-11-07)
 
-### STOPPED AT USER REQUEST; STAGE1/V42 WIP (2026-11-22)
+### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
+
+User resumed with "продолжи". Patch0044 stages as DXB0125 and adds opt-in
+lemongpu=8; mode7/v41 remains the hardware baseline. No phone access, flash,
+reboot or userdata writes during this turn. Phone last known TWRP/v41.
+
+Actual stage1 C now passes host ASan/UBSan tests: SCM transport/result denial,
+bounded resume/busy handling, exact ELF/DT layout, metadata retention,
+independent PM4/2D model with four fences and all4096 pixels, plus29 fault/
+boundary scenarios. Actual fixed-register SMCCC code cross-compiles ARMv8.0.
+Existing CP49-scenario regression plus mode8 publication/cleanup guards and
+outer power gating tests pass; actual CP/probe ARMv8.0 compilation passes.
+These are MODELS/compile checks, NOT real ZAP authentication or GPU rendering.
+
+Private research/check_v42_package.py verifies patch0044 with zero fuzz and
+exact tested source identity, SQE/ZAP hashes, relocated reserved region,
+ADT round-trip/baseline preservation and payload bounds. It uses old v41 kernel
+as layout fixture ONLY; no v42 boot built and no kernel-marker bypass.
+research/build_gpu_stage1_v42_boot.py requires the new CI kernel under
+xnu/out-gpu-stage1-kernel; embeds private stock ZAP into/lemon-gpu and selects
+mode8. Existing5CPUs/30Hz/touch/loader/DTB/RAM retained.
+
+LemonGPU is a read-only diagnostic service (typef610/selector0,16u32),
+published only after real stage1 result7; MesaSubmissionReady=false and
+msm type0 rejected. Explicit IOPlatformExpert header added after checking
+real XNU declarations. Full macOS C++/kernel build remains CI validation.
+No BO allocation/mapping/submission ABI, Mesa integration, IOSurface sharing,
+or UI acceleration implemented. Requested full driver stage remains unfinished.
+
+Private logs: research/gpu-stage1-tests.txt, gpu-cp-v42-tests.txt,
+gpu-gate-v42-tests.txt, gpu-package-v42-tests.txt. Workflow/cache checks pass.
+Next: commit/push once, record the exact Actions run, then STOP as requested.
+After CI success download/verify new kernel and build v42; explicit fresh
+approval required before each phone flash/start. Hardware must establish
+PAS/normal-mode/pixel proof before proceeding with the full submission ABI.
+Above4G metadata acceptance and actual A610 blit remain hardware unknowns.
+
+### HISTORICAL STOP / UNTESTED WIP, SUPERSEDED ABOVE (2026-11-22)
 
 User explicitly said "останови". STOP until user resumes. No new Actions,
 push, phone writes or reboot in this implementation turn. Phone last TWRP/v41.

@@ -26,6 +26,29 @@ no Pixel 3 kernel, clock, regulator, SMMU or GMU initialization was copied.
 
 ## Checks performed
 
+### v42 protected draw checkpoint (patch0044, hardware untested)
+
+Opt-in `lemongpu=8` extends the proven v41 CP path with stock A610 ZAP
+authentication through PAS13 and `CP_SET_SECURE_MODE(0)`. It attempts two
+fixed rectangles in a private64x64 BGRA buffer, checking four GPU-written
+fences and every pixel. It never maps a display buffer or accelerates the UI.
+The exact private stock firmware and recovery DT reserved region are checked
+before packaging. Failures stop the sequence; allocations referenced by the
+GPU or TrustZone are retained. Cleanup halts/unroutes CP before owned PAS
+shutdown. No direct secure-register fallback is used.
+
+Host ASan/UBSan tests exercise the actual SCM/ELF code and an independent
+PM4/2D model, including29 failure/boundary scenarios. Actual SMC assembly
+cross-compiles for ARMv8.0; CP/gating regression tests pass. These checks do
+not establish real authentication, rendering or performance on the phone.
+
+Only successful hardware pixel verification publishes the new `LemonGPU`
+diagnostic service. Its type`0xf610`/selector0 returns16u32 status words;
+`MesaSubmissionReady=false`. It rejects the donor's type0 submission ABI.
+BO mapping/submission, fences for clients and IOSurface integration remain
+unfinished; the imported EAGL/Mesa userspace stays inactive. Full XNU/IOKit
+compilation and hardware results are pending.
+
 ### v41 SQE execute permission and cleanup (patch0043, hardware verified)
 
 Hardware v41 completed the entire first block: `checkpoints=0x1f`,

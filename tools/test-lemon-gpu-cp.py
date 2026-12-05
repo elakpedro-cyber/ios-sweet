@@ -45,6 +45,7 @@ extern void delay(int),clean_dcache64(addr64_t,unsigned,int),flush_dcache64(addr
 extern int kmem_alloc_contig(vm_map_t,vm_offset_t*,vm_size_t,vm_offset_t,ppnum_t,ppnum_t,unsigned,unsigned);
 extern void kmem_free(vm_map_t,vm_offset_t,vm_size_t);
 '''
+header += (tree/'bsd/dev/lemon_gpu_stage1.h').read_text()
 mock=source
 for name,result,args in [('lc_read','uint32_t','vm_offset_t,unsigned'),('lc_write','void','vm_offset_t,unsigned,uint32_t'),
                          ('lc_read64','uint64_t','vm_offset_t,unsigned'),('lc_write64','void','vm_offset_t,unsigned,uint64_t')]:
@@ -58,7 +59,16 @@ static uint32_t fw[8066],chip;
 static unsigned scenario,option,maps,writes,gpu_writes,submits,allocations,frees,cleans,flushes,processed,clock_writes;
 static unsigned poll_delays;
 static uint32_t pending_roq;
+static unsigned stage_result,stage_calls,publish_calls,shutdown_calls;
 static void *allocation;
+uint32_t lemon_gpu_stage1_probe(const struct lemon_gpu_stage1_ops *o) {
+    assert(option==8 && lc.executed && o && o->emit && o->submit && o->invalidate);
+    assert(o->image_gpu==0x2000c000 && o->fence_gpu==0x2000a100);
+    assert(o->pixels[0]==0x5a5a5a5a && o->pixels[4095]==0x5a5a5a5a);
+    stage_calls++;return stage_result;
+}
+bool lemon_gpu_stage1_shutdown(void) {shutdown_calls++;return true;}
+bool LemonGPUStart(void) {assert(lc.kept && lc.stage1==7);publish_calls++;return scenario!=52;}
 static const uint64_t physical=0x103100000ull,prepared=0x102d94000ull;
 vm_map_t kernel_map=(void*)1;
 pmap_t kernel_pmap=(void*)2;
@@ -156,7 +166,7 @@ static uint64_t translate(uint32_t va,bool write,bool instruction) {
             if(va<LC_VA+0x8000) assert(((word>>6)&3)==3); /* Firmware stays RO. */
             else assert((word&(3ull<<53))==(3ull<<53)); /* Ring/data never executable. */
             if(write) assert(((word>>6)&3)==1);
-            assert(pa>=physical && pa<physical+0xc000);
+            assert(pa>=physical && pa<physical+(option==8?0x10000:0xc000));
         }
     }
     return pa+(va&4095);
@@ -286,6 +296,7 @@ static void setup(unsigned mode) {
     scenario=mode;option=7;chip=0x06010000;
     maps=writes=gpu_writes=submits=allocations=frees=cleans=flushes=processed=clock_writes=0;
     poll_delays=pending_roq=0;
+    stage_result=stage_calls=publish_calls=shutdown_calls=0;
     fw[1]=0x197;
     cc[0x1540/4]=cc[0x100c/4]=1u<<31;
     cc[0x1078/4]=cc[0x1054/4]=cc[0x1098/4]=cc[0x5000/4]=1;
@@ -343,6 +354,17 @@ int main(void) {
         if(i==48) assert(submits==1 && lc.checkpoints==7 && *(uint32_t*)((uintptr_t)allocation+LC_TARGET)==0x11111111);
         if(i==49 || i==50) assert(!submits && !lc.executed && lc.checkpoints==7 && smmu[0x8058/4]==8 && !smmu[0x800/4] && !(smmu[0x8000/4]&1) && allocation && !frees);
     }
+    setup(0);
+    option=8;stage_result=7;lemon_gpu_cp_probe();
+    assert(lc.kept && stage_calls==1 && publish_calls==1 && !shutdown_calls && (smmu[0x8000/4]&1));
+    uint32_t info[16];assert(lemon_gpu_stage1_snapshot(info,16) && info[1]==610 && info[4]==7 && !info[14]);
+    assert(!lemon_gpu_stage1_snapshot(info,15));
+    setup(0);option=8;stage_result=3;lemon_gpu_cp_probe();
+    assert(!lc.kept && stage_calls==1 && !publish_calls && shutdown_calls==1 && !(smmu[0x8000/4]&1));
+    assert(!lemon_gpu_stage1_snapshot(info,16));
+    setup(52);option=8;stage_result=7;lemon_gpu_cp_probe();
+    assert(!lc.kept && publish_calls==1 && shutdown_calls==1 && !(smmu[0x8000/4]&1));
+    setup(20);option=8;stage_result=7;lemon_gpu_cp_probe();assert(!stage_calls && !publish_calls && !lc.kept);
     setup(0);
     puts("PASS: actual combined A610 CP code; 49 scenarios, SMMU instruction fetch permission model, RO executable firmware/NX ring+data, PF fault stops before WPTR, ignored inactive S2CR restore separate from detach, live context/marker/full proof and retention guards; MODEL ONLY");
 }

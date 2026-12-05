@@ -1,0 +1,544 @@
+--- a/bsd/dev/lemon_gpu_cp.c
++++ b/bsd/dev/lemon_gpu_cp.c
+@@ -12,10 +12,13 @@
+ #include <vm/vm_kern.h>
+ #include <pexpert/pexpert.h>
+ #include <pexpert/device_tree.h>
++#include <bsd/dev/lemon_gpu_stage1.h>
+ extern vm_offset_t ml_io_map(vm_offset_t, vm_size_t);
+ extern ppnum_t pmap_find_phys(pmap_t, addr64_t);
+ extern bool lemon_gpu_memory_context(vm_offset_t *, uint64_t *);
+ void lemon_gpu_cp_probe(void);
++bool lemon_gpu_stage1_snapshot(uint32_t *, unsigned);
++extern bool LemonGPUStart(void);
+ 
+ #define LC_SIZE 0x13000u
+ #define LC_VA 0x20000000u
+@@ -44,9 +47,9 @@
+ static struct {
+ 	vm_offset_t gpu, smmu, memory;
+ 	uint64_t pa;
+-	uint32_t old_smr, old_s2cr, wptr, checkpoints;
++	uint32_t old_smr, old_s2cr, wptr, checkpoints, stage1;
+ 	int slot;
+-	bool entered, pointer, route, started, executed;
++	bool entered, pointer, route, started, executed, advanced, overflow, kept;
+ } lc;
+ 
+ static uint32_t
+@@ -301,13 +304,14 @@
+ 	l2[(LC_VA>>21)&511]=(lc.pa+LC_PT+8192)|3;
+ 	/* Normal NC, AF/nG, OSH/NS; no tables mapped to GPU. */
+ 	uint64_t flags=3ull|(1u<<5)|(2u<<8)|(1u<<10)|(1u<<11)|(3ull<<53);
+-	for (unsigned i=0; i<12; i++) {
++	for (unsigned i=0; i<(lc.advanced ? 16u : 12u); i++) {
+ 		if (i==8) continue; /* guard page between microcode and ring. */
+ 		unsigned ap=(i<8 || i==9)?3:1; /* code/ring RO, targets RW; unprivileged allowed. */
+ 		uint64_t permissions=i<8 ? flags & ~(3ull<<53) : flags;
+ 		l3[((LC_VA>>12)&511)+i]=(lc.pa+i*4096)|permissions|((uint64_t)ap<<6);
+ 	}
+ 	printf("LEMON GPU CP: permissions SQE=RO+X ring=RO+NX data=RW+NX\n");
++	if (lc.advanced) for (unsigned i=0; i<0x4000/4; i++) ((uint32_t *)(lc.memory+0xc000))[i]=0x5a5a5a5a;
+ 	clean_dcache64(lc.pa,LC_SIZE,TRUE);
+ 	__asm__ volatile("dsb sy" ::: "memory");
+ 	return true;
+@@ -335,14 +339,16 @@
+ static void
+ lc_put(uint32_t word)
+ {
+-	/* Both fixed submissions together use18 words, no wrap or user input. */
++	/* No wrapping or overwriting a live command. Advanced fixed test also
++	 * uses this page; all callers fail closed when it is exhausted. */
++	if (lc.wptr>=1024) { lc.overflow=true;return; }
+ 	((uint32_t *)(lc.memory+LC_RING))[lc.wptr++]=word;
+ }
+ 
+ static bool
+ lc_submit(void)
+ {
+-	if (lc.wptr>32 || !lc_live_context() || (lc_read(lc.gpu,LC_SQE*4)&3)!=1) return false;
++	if (lc.overflow || lc.wptr>(lc.advanced ? 1024u : 32u) || !lc_live_context() || (lc_read(lc.gpu,LC_SQE*4)&3)!=1) return false;
+ 	clean_dcache64(lc.pa+LC_RING,4096,TRUE);
+ 	__asm__ volatile("dsb sy" ::: "memory");
+ 	lc_write(lc.gpu,LC_WPTR*4,lc.wptr);
+@@ -364,12 +370,50 @@
+ 	    (unsigned long long)lc_read64(lc.smmu,LC_CB+0x60),lc_read(lc.smmu,LC_CB+0x68),lc_read(lc.smmu,0x48));
+ }
+ 
++static bool
++lc_stage_emit(uint32_t word)
++{
++	lc_put(word);
++	return !lc.overflow;
++}
++
++static bool
++lc_stage_submit(const char *label)
++{
++	bool ok=lc_submit();
++	lc_report(label);
++	return ok;
++}
++
++static void
++lc_stage_invalidate(bool image)
++{
++	flush_dcache64(lc.pa+(image ? 0xc000 : LC_TARGET),image ? 0x4000 : 4096,TRUE);
++	__asm__ volatile("dsb sy" ::: "memory");
++}
++
++bool
++lemon_gpu_stage1_snapshot(uint32_t *out, unsigned count)
++{
++	if (!out || count!=16 || !lc.kept || lc.stage1!=7) return false;
++	for (unsigned i=0; i<16; i++) out[i]=0;
++	out[0]=1;out[1]=610;out[2]=0x06010000;out[3]=0x21000;
++	out[4]=lc.stage1;out[5]=lc.checkpoints;out[6]=lc.wptr;
++	out[7]=lc_read(lc.gpu,LC_STATUS*4);
++	out[8]=*(volatile uint32_t *)(lc.memory+LC_TARGET);
++	out[9]=lc_read(lc.gpu,LC_CP_SCRATCH*4);
++	out[10]=64;out[11]=64;out[12]=256;
++	/* out14 is submission-API capability:0 until a real Mesa ABI exists. */
++	return true;
++}
++
+ void
+ lemon_gpu_cp_probe(void)
+ {
+ 	int mode=0;
+ 	PE_parse_boot_argn("lemongpu",&mode,sizeof(mode));
+-	if (mode!=7 || lc.entered) return;
++	if ((mode!=7 && mode!=8) || lc.entered) return;
++	lc.advanced=mode==8;
+ 	lc.entered=true; lc.slot=-1;
+ 	uint64_t prepared_pa=0;
+ 	const uint32_t *fw;
+@@ -474,6 +518,21 @@
+ 	printf("LEMON GPU CP: combined checkpoints=%#x expected=0x1f (context/route/SQE/ME_INIT/GPU_WRITE)\n",lc.checkpoints);
+ 	printf("LEMON GPU CP: executed=%u marker=%#x scratch=%#x; no drawing/secure-mode switch\n",
+ 	    lc.executed,*(volatile uint32_t *)(lc.memory+LC_TARGET),lc_read(lc.gpu,LC_CP_SCRATCH*4));
++	if (lc.advanced && lc.executed) {
++		const struct lemon_gpu_stage1_ops ops={lc_stage_emit,lc_stage_submit,lc_stage_invalidate,
++		    (uint32_t *)(lc.memory+0xc000),(uint32_t *)(lc.memory+LC_TARGET+0x100),
++		    LC_VA+0xc000,LC_VA+LC_TARGET+0x100};
++		lc.stage1=lemon_gpu_stage1_probe(&ops);
++		printf("LEMON GPU CP: stage1=%#x expected=7\n",lc.stage1);
++		if (lc.stage1==7 && lc_live_context()) {
++			lc.kept=true;
++			if (LemonGPUStart()) {
++				printf("LEMON GPU CP: diagnostic LemonGPU published; no Mesa submission API yet\n");
++				return;
++			}
++			lc.kept=false;
++		}
++	}
+ 	/* Retain every referenced buffer, including on timeout. No reset/power-down
+ 	 * is inferred from a halt register alone. Remove only our stream route. */
+ 	bool halted=lc_halt(), unrouted=true, restored=true;
+@@ -491,6 +550,8 @@
+ 	unrouted=lc_streams(count,false) && unrouted;
+ 	bool disabled=false;
+ 	if (halted && unrouted && lc.pointer) disabled=lc_set(lc.smmu,LC_CB,0,LC_SCTLR_MASK) && lc_tlb();
++	if (lc.advanced && halted && unrouted)
++		printf("LEMON GPU CP: stage1 PAS shutdown=%u; metadata retained\n",lemon_gpu_stage1_shutdown());
+ 	printf("LEMON GPU CP: cleanup halted=%u unrouted=%u disabled=%u restored=%u retained=%u bytes; clocks retained\n",
+ 	    halted,unrouted,disabled,restored,LC_SIZE);
+ }
+--- a/bsd/dev/lemon_gpu.c
++++ b/bsd/dev/lemon_gpu.c
+@@ -134,16 +134,16 @@
+ 	if (lg_started) return;
+ 	lg_started = true;
+ 	PE_parse_boot_argn("lemongpu", &mode, sizeof(mode));
+-	if (mode == 2 || mode == 3 || mode == 4 || mode == 5 || mode == 6 || mode == 7) {
++	if (mode == 2 || mode == 3 || mode == 4 || mode == 5 || mode == 6 || (mode == 7 || mode == 8)) {
+ 		if (lg_config_enable()) {
+ 			lg_snapshot();
+ 			if (mode == 3) lemon_rpm_snapshot();
+ 			if (mode == 4) lemon_rpm_open();
+-			if (mode == 5 || mode == 6 || mode == 7) {
++			if (mode == 5 || mode == 6 || (mode == 7 || mode == 8)) {
+ 				if (lemon_rpm_prepare_power()) {
+ 					bool ready = lemon_gpu_power_probe();
+-					if ((mode == 6 || mode == 7) && ready) lemon_gpu_memory_probe();
+-					if (mode == 7 && ready) lemon_gpu_cp_probe();
++					if ((mode == 6 || (mode == 7 || mode == 8)) && ready) lemon_gpu_memory_probe();
++					if ((mode == 7 || mode == 8) && ready) lemon_gpu_cp_probe();
+ 				}
+ 				else printf("LEMON GPU POWER: stopped before domain/clock writes: RPM not ready\n");
+ 			}
+--- a/bsd/conf/files
++++ b/bsd/conf/files
+@@ -655,3 +655,5 @@
+ bsd/dev/cpu_copy_in_cksum_gen.c			optional skywalk
+ 
+ bsd/dev/lemon_gpu_cp.c		standard
++
++bsd/dev/lemon_gpu_stage1.c		standard
+--- a/iokit/conf/files
++++ b/iokit/conf/files
+@@ -148,3 +148,5 @@
+ 
+ # Skywalk
+ iokit/bsddev/skywalk/IOSkywalkSupport.cpp		optional iokitcpp skywalk
++
++iokit/Kernel/arm/LemonGPU.cpp			optional iokitcpp
+--- /dev/null
++++ b/bsd/dev/lemon_gpu_stage1.c
+@@ -0,0 +1,239 @@
++/* A610 protected-mode transition and fixed offscreen 2D proof.
++ * Linux qcom_scm/mdt_loader and Mesa25.0.7 fd6_blitter/devices/XML.
++ * No direct SECVID_TRUST register write, no display-buffer mapping.
++ */
++#if defined(ARM64_BOARD_CONFIG_SWEET) && defined(LEMON_4K)
++#include <sys/param.h>
++#include <sys/systm.h>
++#include <kern/clock.h>
++#include <vm/pmap.h>
++#include <vm/vm_kern.h>
++#include <arm/caches_internal.h>
++#include <arm/memory_types.h>
++#include <pexpert/device_tree.h>
++#include <bsd/dev/lemon_gpu_stage1.h>
++extern vm_offset_t ml_io_map(vm_offset_t, vm_size_t);
++extern ppnum_t pmap_find_phys(pmap_t, addr64_t);
++
++#define LZ_BASE 0x55a15000ull
++#define LZ_RESERVED 0x2000u
++#define LZ_IMAGE 0x1000u
++#define LZ_METADATA 0x2000u
++static bool ls_entered;
++static vm_offset_t ls_metadata;
++static uint64_t ls_metadata_pa;
++static bool ls_pas_owned;
++
++static uint32_t
++ls_u32(const uint8_t *p)
++{
++	return p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);
++}
++
++static int32_t
++ls_smc(uint32_t command, uint32_t info, uint64_t a0, uint64_t a1, uint64_t a2, uint64_t *answer)
++{
++	uint64_t session=0;
++	bool resume=false;
++	unsigned busy=0;
++	for (unsigned i=0; i<64; i++) {
++		register uint64_t x0 __asm__("x0")=resume ? 1 : 0x42000000u|command;
++		register uint64_t x1 __asm__("x1")=info;
++		register uint64_t x2 __asm__("x2")=a0;
++		register uint64_t x3 __asm__("x3")=a1;
++		register uint64_t x4 __asm__("x4")=a2;
++		register uint64_t x5 __asm__("x5")=0;
++		register uint64_t x6 __asm__("x6")=session;
++		register uint64_t x7 __asm__("x7")=0;
++		__asm__ volatile("smc #0" : "+r"(x0),"+r"(x1),"+r"(x2),"+r"(x3),"+r"(x4),"+r"(x5),"+r"(x6),"+r"(x7)
++		    :: "x8","x9","x10","x11","x12","x13","x14","x15","x16","x17","cc","memory");
++		session=x6;
++		if (x0==1) { resume=true;continue; }
++		if ((int32_t)x0==-12 && busy++<10) { resume=false;session=0;delay(1000);continue; }
++		*answer=x1;
++		printf("LEMON GPU STAGE1: SCM cmd=%#x rc=%d answer=%#llx retries=%u\n",command,(int32_t)x0,(unsigned long long)x1,i);
++		return (int32_t)x0;
++	}
++	printf("LEMON GPU STAGE1: SCM cmd=%#x interrupted limit; retained metadata\n",command);
++	return -1;
++}
++
++static bool
++ls_call(uint32_t command, uint32_t info, uint64_t a0, uint64_t a1, uint64_t a2)
++{
++	uint64_t answer=~0ull;
++	printf("LEMON GPU STAGE1: before SCM cmd=%#x\n",command);
++	return ls_smc(command,info,a0,a1,a2,&answer)==0 && answer==0;
++}
++
++static void
++ls_store(vm_offset_t address, uint32_t value)
++{
++	__asm__ volatile("mov w9, %w1\n\tstr w9, [%0]\n\tdsb oshst" :: "r"(address),"r"(value) : "x9","memory");
++}
++
++static bool
++ls_zap(void)
++{
++	DTEntry node;
++	const void *metadata, *code, *region;
++	unsigned msize=0,csize=0,rsize=0;
++	if (SecureDTLookupEntry(NULL,"/lemon-gpu",&node)!=kSuccess ||
++	    SecureDTGetProperty(node,"zap-metadata",&metadata,&msize)!=kSuccess ||
++	    SecureDTGetProperty(node,"zap-code",&code,&csize)!=kSuccess ||
++	    SecureDTGetProperty(node,"zap-region",&region,&rsize)!=kSuccess || rsize!=16 || !region || !metadata || !code) return false;
++	const uint8_t *r=region,*m=metadata;
++	uint64_t base=ls_u32(r)|((uint64_t)ls_u32(r+4)<<32),size=ls_u32(r+8)|((uint64_t)ls_u32(r+12)<<32);
++	/* Exact stock A610 layout: one relocated segment, header/table + hash.
++	 * Do not treat the ELF link address0x5000 as a physical destination. */
++	if (base!=LZ_BASE || size!=LZ_RESERVED || msize!=6860 || csize!=2096 ||
++	    ls_u32(m)!=0x464c457f || m[4]!=1 || m[5]!=1 || m[6]!=1 || m[16]!=2 || m[17] ||
++	    m[18]!=164 || m[19] || ls_u32(m+28)!=52 || m[40]!=52 || m[41] ||
++	    m[42]!=32 || m[43] || m[44]!=3 || m[45]) return false;
++	const uint8_t *p=m+52;
++	if (ls_u32(p)!=0 || ls_u32(p+16)!=148 || ls_u32(p+32)!=0 ||
++	    ls_u32(p+32+16)!=6712 || (ls_u32(p+32+24)&0x07000000)!=0x02000000 ||
++	    ls_u32(p+64)!=1 || ls_u32(p+64+12)!=0x5000 || ls_u32(p+64+16)!=csize ||
++	    ls_u32(p+64+20)!=csize || ls_u32(p+64+24)!=0x08000007 || msize!=148+6712) return false;
++	uint64_t answer=0;
++	/* Linux is_call_available(PIL,AUTH_AND_RESET), followed by exact PAS calls. */
++	if (ls_smc(0x0601,1,0x02000205,0,0,&answer)!=0 || answer!=1) return false;
++	if (kmem_alloc_contig(kernel_map,&ls_metadata,LZ_METADATA,PAGE_MASK,0,0,
++	    KMA_DATA|KMA_ZERO,VM_KERN_MEMORY_IOKIT)!=KERN_SUCCESS || !ls_metadata) return false;
++	ls_metadata_pa=ptoa_64(pmap_find_phys(kernel_pmap,ls_metadata));
++	bool valid=ls_metadata_pa && ls_metadata_pa<((1ull<<36)-LZ_METADATA);
++	for (unsigned off=0; off<LZ_METADATA; off+=4096)
++		valid=valid && ptoa_64(pmap_find_phys(kernel_pmap,ls_metadata+off))==ls_metadata_pa+off;
++	if (!valid) { kmem_free(kernel_map,ls_metadata,LZ_METADATA);ls_metadata=0;return false; }
++	/* Dedicated pages, Normal NC (Linux dma_alloc_coherent); retain after SMC. */
++	for (unsigned off=0; off<LZ_METADATA; off+=4096)
++		pmap_set_cache_attributes(pmap_find_phys(kernel_pmap,ls_metadata+off),VM_WIMG_WCOMB);
++	for (unsigned off=0; off<LZ_METADATA; off+=4096)
++		if (pmap_cache_attributes(pmap_find_phys(kernel_pmap,ls_metadata+off))!=VM_WIMG_WCOMB) return false;
++	uint8_t *copy=(uint8_t *)ls_metadata;
++	for (unsigned i=0; i<msize; i++) copy[i]=m[i];
++	__asm__ volatile("dsb sy" ::: "memory");
++	printf("LEMON GPU STAGE1: stock A610 ZAP metadata=%u code=%u region=%#llx+%#llx metadata_pa=%#llx retained=%u\n",
++	    msize,csize,(unsigned long long)base,(unsigned long long)size,(unsigned long long)ls_metadata_pa,LZ_METADATA);
++	if (!ls_call(0x0201,0x82,13,ls_metadata_pa,0)) return false;
++	ls_pas_owned=true;
++	if (!ls_call(0x0202,3,13,base,LZ_IMAGE)) return false;
++	vm_offset_t image=ml_io_map((vm_offset_t)base,LZ_IMAGE);
++	if (!image) return false;
++	const uint8_t *c=code;
++	for (unsigned i=0; i<LZ_IMAGE; i+=4) ls_store(image+i,i<csize ? ls_u32(c+i) : 0);
++	for (unsigned i=0; i<LZ_IMAGE; i+=4)
++		if (*(volatile uint32_t *)(image+i)!=(i<csize ? ls_u32(c+i) : 0)) return false;
++	__asm__ volatile("dsb sy" ::: "memory");
++	/* Any error stops; no assumption that earlier firmware is usable. No
++	 * SECVID fallback, region reuse or metadata free after a TrustZone call. */
++	return ls_call(0x0205,1,13,0,0);
++}
++
++bool
++lemon_gpu_stage1_shutdown(void)
++{
++	/* Caller must already have halted/unrouted the CP. Never release another
++	 * image after failed INIT_IMAGE. Metadata is retained even after success. */
++	if (!ls_pas_owned) return true;
++	bool ok=ls_call(0x0206,1,13,0,0);
++	if (ok) ls_pas_owned=false;
++	return ok;
++}
++
++static unsigned
++ls_parity(uint32_t n)
++{
++	n^=n>>16;n^=n>>8;n^=n>>4;n^=n>>2;n^=n>>1;return (~n)&1;
++}
++
++static uint32_t
++ls_pkt7(unsigned op, unsigned count)
++{
++	return 0x70000000u|count|(ls_parity(count)<<15)|(op<<16)|(ls_parity(op)<<23);
++}
++
++static bool
++ls_reg(const struct lemon_gpu_stage1_ops *o, unsigned reg, uint32_t value)
++{
++	return o->emit(0x40000001u|(reg<<8)|(ls_parity(reg)<<27)) && o->emit(value);
++}
++
++static bool
++ls_event(const struct lemon_gpu_stage1_ops *o, unsigned event, unsigned slot, uint32_t value)
++{
++	return o->emit(ls_pkt7(0x46,4)) && o->emit(event) && o->emit(o->fence_gpu+4*slot) && o->emit(0) && o->emit(value);
++}
++
++static bool
++ls_tail(const struct lemon_gpu_stage1_ops *o)
++{
++	return ls_event(o,0x1d,0,0xa6100001) && ls_event(o,0x1c,1,0xa6100002) &&
++	    ls_event(o,4,2,0xa6100003) && o->emit(ls_pkt7(0x26,0)) &&
++	    o->emit(ls_pkt7(0x3d,3)) && o->emit(o->fence_gpu+12) && o->emit(0) && o->emit(0xa6100004);
++}
++
++static bool
++ls_rectangle(const struct lemon_gpu_stage1_ops *o, unsigned x, unsigned y, unsigned w, unsigned h, uint32_t color)
++{
++	if (!w || !h || x+w>64 || y+h>64) return false;
++	for (unsigned i=0; i<4; i++) {
++		unsigned shift=i==0 ? 16 : i==1 ? 8 : i==2 ? 0 : 24;
++		if (!ls_reg(o,0x8c2c+i,(color>>shift)&255)) return false;
++	}
++	return ls_reg(o,0x8c00,0x00f03080) && ls_reg(o,0x8c01,0) && ls_reg(o,0x8400,0x00f03080) &&
++	    ls_reg(o,0xacc0,0xf180) && ls_reg(o,0x8405,x|(y<<16)) &&
++	    ls_reg(o,0x8406,(x+w-1)|((y+h-1)<<16)) && ls_reg(o,0x8c17,0x430) &&
++	    ls_reg(o,0x8c18,o->image_gpu) && ls_reg(o,0x8c19,0) && ls_reg(o,0x8c1a,4) &&
++	    o->emit(ls_pkt7(0x26,0)) && ls_reg(o,0x8e04,0x04100000) &&
++	    o->emit(ls_pkt7(0x2c,1)) && o->emit(3) && o->emit(ls_pkt7(0x26,0)) && ls_reg(o,0x8e04,0);
++}
++
++uint32_t
++lemon_gpu_stage1_probe(const struct lemon_gpu_stage1_ops *o)
++{
++	if (ls_entered || !o || !o->emit || !o->submit || !o->invalidate || !o->pixels || !o->fences ||
++	    o->image_gpu!=0x2000c000 || o->fence_gpu!=0x2000a100) return 0;
++	ls_entered=true;
++	printf("LEMON GPU STAGE1: begin PAS13/secure transition/A610 offscreen draw\n");
++	if (!ls_zap()) { printf("LEMON GPU STAGE1: ZAP authentication failed; no secure-mode command\n"); return 0; }
++	uint32_t result=1;
++	if (!o->emit(ls_pkt7(0x66,1)) || !o->emit(0) || !o->submit("secure-mode")) return result;
++	result|=2;
++	/* Mesa A610 (one CCU), not A630's two-CCU magic values. Fixed linear
++	 * B8G8R8A8 target, 64x64/256-byte pitch, no UBWC or framebuffer mapping. */
++	static const uint32_t setup[][2]={
++		/* Linux A610 hw_init address modes, UCHE trap and132KiB GMEM. */
++		{0x0c01,1},{0x0e00,1},{0x8601,1},{0x8e05,1},{0x9601,1},
++		{0x9e01,1},{0xa601,1},{0xae01,1},{0xb601,1},{0xbe05,1},
++		{0x0e05,0xffffffc0},{0x0e06,0x1ffff},{0x0e07,0xfffff000},{0x0e08,0x1ffff},
++		{0x0e09,0xfffff000},{0x0e0a,0x1ffff},{0x0e0b,0x100000},{0x0e0c,0},
++		{0x0e0d,0x120fff},{0x0e0e,0},{0x0e17,4},{0x0e18,0x804},
++		{0x9804,0xf},{0x9805,0},{0xa0f8,1},{0xb600,0},{0x8600,0},{0xae03,0},
++		{0xae00,0},{0xbe04,0},{0x9600,0},{0x0e12,0x10000000},{0x0e19,4},
++		{0x8e01,1},{0xae04,0},{0x9602,0},{0x9e72,0},{0xae0f,0x3f},
++		{0xb605,0x44},{0xbe00,0x80},{0xbe01,0},{0xbb11,0},{0x9211,0},
++		{0x80af,0},{0x8811,0x10},{0x8c20,0},{0x8c21,0},{0x8c22,0}
++	};
++	if (!o->emit(ls_pkt7(0x46,1)) || !o->emit(0x19) || !o->emit(ls_pkt7(0x46,1)) || !o->emit(0x18) ||
++	    !o->emit(ls_pkt7(0x46,1)) || !o->emit(0x31) || !ls_reg(o,0xbb08,0xfffff) || !o->emit(ls_pkt7(0x26,0))) return result;
++	for (unsigned i=0; i<sizeof(setup)/sizeof(setup[0]); i++)
++		if (!ls_reg(o,setup[i][0],setup[i][1])) return result;
++	if (!o->emit(ls_pkt7(0x26,0)) || !ls_reg(o,0x8e07,0x08000000) || !o->emit(ls_pkt7(0x65,1)) || !o->emit(12) ||
++	    !ls_rectangle(o,0,0,64,64,0xffff8000) || !ls_rectangle(o,16,16,32,32,0xff00ff00) ||
++	    !ls_tail(o) || !o->submit("offscreen-2D")) return result;
++	o->invalidate(false);
++	for (unsigned i=0; i<4; i++) if (o->fences[i]!=0xa6100001u+i) return result;
++	o->invalidate(true);
++	unsigned bad=0;
++	for (unsigned y=0; y<64; y++) for (unsigned x=0; x<64; x++) {
++		uint32_t want=x>=16 && x<48 && y>=16 && y<48 ? 0xff00ff00 : 0xffff8000;
++		if (o->pixels[y*64+x]!=want) bad++;
++	}
++	printf("LEMON GPU STAGE1: offscreen64x64 bad_pixels=%u first=%#x center=%#x fences=%#x/%#x/%#x/%#x\n",
++	    bad,o->pixels[0],o->pixels[32*64+32],o->fences[0],o->fences[1],o->fences[2],o->fences[3]);
++	if (!bad) result|=4;
++	printf("LEMON GPU STAGE1: result=%#x expected=7; no UI acceleration\n",result);
++	return result;
++}
++#endif
+--- /dev/null
++++ b/bsd/dev/lemon_gpu_stage1.h
+@@ -0,0 +1,17 @@
++#ifndef LEMON_GPU_STAGE1_H
++#define LEMON_GPU_STAGE1_H
++#include <stdint.h>
++#include <stdbool.h>
++
++struct lemon_gpu_stage1_ops {
++	bool (*emit)(uint32_t);
++	bool (*submit)(const char *);
++	void (*invalidate)(bool);
++	uint32_t *pixels;
++	uint32_t *fences;
++	uint32_t image_gpu, fence_gpu;
++};
++/* bit0 PAS authenticated, bit1 normal mode completed, bit2 pixels verified. */
++uint32_t lemon_gpu_stage1_probe(const struct lemon_gpu_stage1_ops *);
++bool lemon_gpu_stage1_shutdown(void);
++#endif
+--- /dev/null
++++ b/iokit/Kernel/arm/LemonGPU.cpp
+@@ -0,0 +1,94 @@
++/* Diagnostic nub, published only after authenticated normal-mode rendering.
++ * Type0xf610/selector0 returns16 u32 words. Not the drm/msm submission ABI.
++ */
++#if defined(ARM64_BOARD_CONFIG_SWEET) && defined(LEMON_4K)
++#include <IOKit/IOLib.h>
++#include <IOKit/IOService.h>
++#include <IOKit/IOPlatformExpert.h>
++#include <IOKit/IOUserClient.h>
++extern "C" bool lemon_gpu_stage1_snapshot(uint32_t *, unsigned);
++extern "C" bool LemonGPUStart(void);
++
++class LemonGPUClient : public IOUserClient {
++	OSDeclareDefaultStructors(LemonGPUClient);
++public:
++	IOReturn clientClose(void) override;
++	IOReturn externalMethod(uint32_t, IOExternalMethodArguments *, IOExternalMethodDispatch *, OSObject *, void *) override;
++};
++
++class LemonGPU : public IOService {
++	OSDeclareDefaultStructors(LemonGPU);
++public:
++	bool start(IOService *) override;
++	IOReturn newUserClient(task_t, void *, UInt32, OSDictionary *, IOUserClient **) override;
++};
++
++OSDefineMetaClassAndStructors(LemonGPUClient, IOUserClient);
++OSDefineMetaClassAndStructors(LemonGPU, IOService);
++
++bool
++LemonGPU::start(IOService *provider)
++{
++	uint32_t info[16];
++	if (!lemon_gpu_stage1_snapshot(info,16) || !IOService::start(provider)) return false;
++	setName("LemonGPU");
++	setProperty("model","Adreno 610");
++	setProperty("LemonGPUInterface","selftest-v1");
++	setProperty("LemonGPUStage1",info[4],32);
++	setProperty("MesaSubmissionReady",false);
++	registerService();
++	IOLog("LemonGPU: protected64x64 render verified; diagnostic API only\n");
++	return true;
++}
++
++IOReturn
++LemonGPU::newUserClient(task_t task, void *security, UInt32 type, OSDictionary *properties, IOUserClient **out)
++{
++	if (!out) return kIOReturnBadArgument;
++	*out=NULL;
++	if (type!=0xf610) return kIOReturnUnsupported;
++	LemonGPUClient *client=OSTypeAlloc(LemonGPUClient);
++	if (!client) return kIOReturnNoMemory;
++	if (!client->initWithTask(task,security,type,properties)) { client->release();return kIOReturnError; }
++	if (!client->attach(this)) { client->release();return kIOReturnError; }
++	if (!client->start(this)) { client->detach(this);client->release();return kIOReturnError; }
++	*out=client;
++	return kIOReturnSuccess;
++}
++
++IOReturn
++LemonGPUClient::clientClose(void)
++{
++	terminate();
++	return kIOReturnSuccess;
++}
++
++IOReturn
++LemonGPUClient::externalMethod(uint32_t selector, IOExternalMethodArguments *args,
++    IOExternalMethodDispatch *dispatch, OSObject *target, void *reference)
++{
++	(void)dispatch;(void)target;(void)reference;
++	if (selector!=0) return kIOReturnUnsupported;
++	if (!args || args->scalarInputCount || args->scalarOutputCount || args->structureInputSize ||
++	    args->structureInputDescriptor || args->structureOutputDescriptor ||
++	    !args->structureOutput || args->structureOutputSize!=16*sizeof(uint32_t)) return kIOReturnBadArgument;
++	uint32_t info[16];
++	if (!lemon_gpu_stage1_snapshot(info,16)) return kIOReturnNotReady;
++	memcpy(args->structureOutput,info,sizeof(info));
++	args->structureOutputSize=sizeof(info);
++	return kIOReturnSuccess;
++}
++
++extern "C" bool
++LemonGPUStart(void)
++{
++	IOService *provider=IOService::getPlatform();
++	LemonGPU *gpu=OSTypeAlloc(LemonGPU);
++	if (!gpu) return false;
++	if (!provider || !gpu->init() || !gpu->attach(provider)) { gpu->release();return false; }
++	bool ok=gpu->start(provider);
++	if (!ok) gpu->detach(provider);
++	gpu->release();
++	return ok;
++}
++#endif
