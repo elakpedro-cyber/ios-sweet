@@ -4,6 +4,24 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+BearSSL OFFLINE FIX: attempt2 of47504384746 also failed BEFORE compilation
+with upstream HTTP502/RPC disconnect. User requested fixing/removing download.
+Stored only the30 required BearSSL source/license files in
+xnu/patches/bearssl/source.tar.gz (134490bytes), SHA256
+457afd5a2c030d1571fdcf192d46305d56c1e5c5fcfada118835efea9cf94daf.
+Recovered from previously pinned sources: every file matches between saved
+/home/hadirpc/lemon-v23-xnu and lemon-gpu-probe-xnu (v41-tested) trees.
+Reversed only inner.h kernel include adaptation before archiving; staging
+reapplies it exactly. Original MIT license retained in archive and adjacent
+LICENSE.txt. README records provenance and pin7bea48e5e850ab4cafbe68d3765cdaba13a86d6f.
+New stage script verifies SHA256 and extracts local archive; no Git/network.
+Workflow copies bearssl directory alongside staging script. No crypto code,
+version or v42 GPU changes. research/check_bearssl_offline.py ran actual
+script in copied CI layout with git/curl/wget blocked: all30 output files
+byte-identical to prior working baseline, existing target/corrupt archive
+rejected, non-SWEET skipped. Shell/YAML/cache checks pass. No phone I/O.
+Commit/push once, record the run, STOP after Actions launch.
+
 Run47504384746 attempt1 FAILED BEFORE compilation: official BearSSL git
 server returned HTTP502 in0020-stage-bearssl.sh. Buildtree packaging failed
 secondarily because generated headers/build directory did not exist yet.

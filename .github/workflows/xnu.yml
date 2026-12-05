@@ -52,6 +52,7 @@ jobs:
           git -C dxb checkout -q FETCH_HEAD
           # 12.5-14.3 use the top-level patches dir; ours go next to blacktop's
           cp xnu/patches/*.patch xnu/patches/*.sh dxb/patches/
+          cp -R xnu/patches/bearssl dxb/patches/
           cp xnu/ports/lemon/0001-4k-config.patch dxb/patches/0082-lemon-4k-config.patch
           cp xnu/ports/lemon/0002-early-framebuffer.patch dxb/patches/0083-lemon-early-framebuffer.patch
           cp xnu/ports/lemon/0003-iig-kernel-content.patch dxb/patches/0084-lemon-iig-kernel-content.patch
