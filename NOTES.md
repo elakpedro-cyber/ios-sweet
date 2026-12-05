@@ -4,7 +4,34 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
-V45C DIAGNOSTIC RUNNER INSTALLED / REBOOT COMMANDED (2026-12-05): user
+V45C RESULTS READ / SPAWN-RETURN BOUNDARY IDENTIFIED (2026-12-05): user
+waited per instructions then returnedTWRP and said "готово". ADB recovery
+connected. Read ONLY; no phone writes/reboot/Actions this results turn.
+Saved research/lemon-v45c-log.bin/.txt (160830bytes ring total,flush48),
+research/v45c-phone-logs/lemon-gpu-check.log +inventory. New UUID
+068DB34B-D21C-4EF3-AF78-7D3F675E9E8F. Again actual smoke PASS80 realuserspace
+maps/submits/fences AND shared IOSurface GPU write. No triangle/eagl exec,
+no ready marker, backboardd correctly OFF. NEW DIAGNOSTIC RUNNER CONFIRMED:
+read phone binary back to installed-lemon-gpu-check; SHA7c149e73bb8ea3dd7625dd75786b80dc4f3be9e9b13c666f930059ff97851b14
+matches expected new CI binary, containing spawnedPID/waiting/timeout strings.
+Critically log has "running /usr/local/bin/lemon-gpu-smoke", child BEGIN/PASS,
+but NOT the first "spawned pid=" immediately AFTER posix_spawn returns.
+No wait polls, waitpid status, errno or timeout logs. Thus ordinary waitpid
+loop diagnosis was premature: parent does not observably reach first post-
+spawn printf. Need distinguish posix_spawn syscall/libc return stall from
+post-return stdio lock/write stall, not claim GPU hang or stale old binary.
+Current timeout begins AFTER posix_spawn, so 8/10min wait cannot guarantee
+pipeline termination if spawn itself stalls. Do NOT repeat long waits hoping
+for stage progression. This call boundary now needs separate logging (raw
+write or independent parent-stage file), optional suspended-child spawn test
+or kernel trace before changing GPU submission code. No new fix prepared or
+build launched. User earlier prioritizes GPU over separate SpringBoard crash
+(CI::GLContext::init nullPC, already seen v44). Same v45 boot and diagnostic
+runner installed, TWRP preserved. Freshjournal/COW mandatory for future offline
+writes; any preboot COW is stale after this test. Latest summary JSON in
+research/v45c-phone-logs/summary.json. All Apple bytes stay ignored/private.
+
+HISTORICAL V45C DIAGNOSTIC RUNNER INSTALLED / REBOOT COMMANDED (2026-12-05): user
 asked "готово?" during authorized installation; run47531457219 SUCCESS for
 ac42d3e7c917d9b5812fed5d800798fe97cf41f8, build job17s. Artifact15937965743,
 ZIP3712bytes SHA0ee05803523cff9fdc7ad50caf8af0bf00ed3f6c1d1843bd531d24a52355d666;
