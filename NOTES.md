@@ -4,6 +4,15 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V44 FLASHED AND REBOOT REQUESTED: user answered "да" to flash AND start.
+research/flash_v44.py passed previous full v43 boot, target/size and protected
+hash guards. Wrote17088512bytes/4172blocks, readback prefix matches image
+5a1e732b0c0c2aadb2ae117e8287442b8aa1ec396335416560b0d143f144d6e0.
+Full boot SHA8203d803cca24b1260fda4d991c0dda4a48622428a7bd1d8afffc7787ce88cbe.
+Recovery/dtbo unchanged, userdata not written. adb reboot returned0. Await
+hardware observation/new log: clocks plus2-3minutes then TWRP, or panic photo.
+Private result research/v44-flash-result.txt. No new Actions launched.
+
 V44 READY, NOT FLASHED: run47512498182 SUCCESS, all steps passed, exact
 SHA36b2f14f3c2edbf6f42f62933d14738a6d2f298f. Kernel artifact15929428895
 ZIP67025464bytes/digest d692efa58e49df09be3bda2729ab145342fcb806814096f39107bc43872125f1
