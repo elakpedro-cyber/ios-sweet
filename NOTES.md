@@ -4,6 +4,22 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V46 COMBINED CI QUEUED / STOPPED AFTER LAUNCH (2026-12-05): pushed
+c8116a073904c6a84433f875ee1102769fe61a29 to fork/lemon-bringup. ONE combined
+xnu-lemon-4k run confirmedqueued (kernel and gpu-userspace jobs):
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47537686106
+No separate runnerworkflow triggered (that watches lemon-gpu-runner only).
+Stopped after run confirmation per standing userpreference; nativeMac/iOS
+checks and finalCI result NOT read yet. User authorized bothgroups with
+"делай всё"; work remainsactive pendingCI +hardware. Oncompletionreport,
+inspectBOTH jobs/exactSHA; especially new nativekqueue tests and actualCoreImage
+CPU pixels (host has60s guard). Do not deploypartialkernel if matchingnewCI
+fallback dylib/test package failed or ismissing. All source committed/pushed;
+phone remainsTWRP v45e, NO writes/reboot this combined-prep turn. Not claiming
+fullGPU stack, SpringBoard repair, UI acceleration, performance orstability
+until phone results. Nextinstallation uses fullv45e bootguard, freshjournal
+and freshCOW, complete10fileoverlay FIRST thenmatchingnewkernel boot.
+
 V46 COMBINED GRAPHICS/UI PACKAGE PREPARED (2026-12-05): user explicitly
 asked "делай всё" after agreeing on two work groups: working graphics stack,
 then accelerated/stable UI. Preparing ONE combined kernel+userspace CI run,
