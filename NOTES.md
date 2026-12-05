@@ -4,6 +4,13 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V48 SHORT CI STARTED: run47567490509 in_progress exact
+b0d9e80c93787090918e0bc5b21967e2eed0c805, fork/lemon-gpu-runner.
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47567490509
+Stopped after launch; phone remains TWRP, v47files/v46kernel. Next verify native
+Darwintests/artifact; freshjournal+freshCOW install ONLYnewrunner, preserveUIhook,
+thenbootandlookforactualspawnreturned/smoke/triangle/EAGL. Notprovenphonefix.
+
 V48 ORDINARY-SPAWN WORKAROUND PREPARED (2026-12-05): user requested fix.
 Evidence: unsuspendedv45c actuallyexecuted smoke/PASS, whereas suspendedv47
 parent sampled in___posix_spawn and childmh0/noexec. This supports removing
