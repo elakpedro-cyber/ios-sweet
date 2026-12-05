@@ -41,7 +41,10 @@ Canonical private research/lemon_gpu_cp.c,LemonGPU.cpp,lemon_gpu_user.h;
 working XNU synchronized. Baselines lemon_gpu_cp_v43.c,LemonGPU_v43.cpp.
 Private build_gpu_stage1_v44_boot.py prepared, requires new API markers;
 no boot built. Full IOKit signatures checked against local headers, actual
-macOS full build is next validation. Commit/push once/start CI then STOP.
+macOS full build is next validation. Pushed36b2f14f3c2edbf6f42f62933d14738a6d2f298f;
+run47512498182 confirmed in_progress for exact SHA:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47512498182
+STOP after launch; wait for user completion report. No phone flash/start.
 Phone last TWRP/v43 full boot b9811dc2997fab8b48688fb9cde5084c416d259fa44ab1a701fcb3ef423c0527.
 
 V43 HARDWARE DRAW SUCCESS: user returned TWRP, read-only read_v43_log.py
