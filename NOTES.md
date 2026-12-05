@@ -33,7 +33,10 @@ or UI acceleration implemented. Requested full driver stage remains unfinished.
 
 Private logs: research/gpu-stage1-tests.txt, gpu-cp-v42-tests.txt,
 gpu-gate-v42-tests.txt, gpu-package-v42-tests.txt. Workflow/cache checks pass.
-Next: commit/push once, record the exact Actions run, then STOP as requested.
+Committed/pushed de149bab8e636cd8d4b2af61afc94ab09b4b4b42. Exactly one push
+triggered Actions47500387029, confirmed in_progress for that exact SHA:
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47500387029
+STOP here as requested; user will report completion. No dispatch or phone I/O.
 After CI success download/verify new kernel and build v42; explicit fresh
 approval required before each phone flash/start. Hardware must establish
 PAS/normal-mode/pixel proof before proceeding with the full submission ABI.
