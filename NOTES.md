@@ -4,6 +4,39 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V59 KERNEL + MESA/SMOKE INSTALLED / REBOOT COMMANDED (2026-12-06): user ready.
+CI47635803888 SUCCESS exact8ceb43f00f87e13bfccbda5a013d584955e35cd9, bothjobs.
+KernelSDK/lifetime&TLBtests + MesaSDK/actualpipeOOMconstructor allPASS.
+ArtifactZIPdigestsverified: kernel15982007194 67058216bytes SHA
+62626862e2d96cc5306e2110b543d66e8832c08108c3db0f8d176ef3101ad550;
+GPU15982207805 5343531bytes SHA
+5d02e76e18cf2c1cbc87e19342ff57dd106b2c08102213f6ac49e145296b88da.
+All manifests/all9MachO arm64iOS16/4KiBcode slots verified; runnerlibSystem-only.
+ONLY5changedfiles installed:
+blueeagl-gl.dylib b5eb5952897d05f997e00ba25ed20ed42bf8e1cb1c272cb30fb2a97acbdcdef1,
+blueeagl.dylib 64be29832bcae23a7adecc1205697e77914c880cda4d95940b4fd4e80a7f7fcb,
+bluegl.dylib c1e558597bd714f22d954150e745f319e3229b88a432ee8b748d84ccc8c7a593,
+eagl-test 33cff377424400d15094b8c391ce47456afc71d7958be5aeb4816a90a086e523,
+lemon-gpu-smoke b1f81361ad1b39b1d0dd5f6edf8bb33f534e4342073b8860767cdfef8dafc31c.
+v56controller/styling/gles-triangle/cachedlaunchd unchanged. ActualsmokePASS552
+marker+kernelquarantine/keys/wrapmarkers verified inbinary beforeinstall.
+Freshreadonlyjournal17transactions/2344latesthome sectors allapplied; localCOW
+checkpoint/fsckprepost/filehashes/modes/cachedlaunchd unchangedchecked.
+Bundle143ranges19005440bytes afterSHA61ded4868b1d48867697693d8ac4a6e8898bc60c4384f184e656300b876d6a2e.
+Guardedwrite/readback143/143 pluswholebundleverified; journalempty281400.
+Matchingkernel3cabe89f895df981442398d3d22bdd92969ec5d591fe2eccd32dad3112178dae.
+Bootimage17108992bytes, prefix
+e80257fa4c026eba0bb670d99331fd9afa67a0683001e14f8a9c5cd78a648683.
+IDENTICALv58ADT/all552bytebootargs retained. Oldfullboot0518c2d9 backedup
+research/v59-previous-full-boot.img. Written4177blocks/readbackprefixverified.
+NEW FULL BOOT SHA ce66835f2695626fbd91f691f257ce8bd7737cb4fc6fdf7c931e73379173f372.
+Recovery/dtbo hashesunchanged. adb reboot returned0. No newActionsrunthisturn.
+NEXT aftertests/manualUI: TWRP + NEWUUID kernel/controller logs. Require actual
+PASS552lifetimes/fourclientrestarts, smokeexit0/allMesa/publicCA/ca-wrapzero wrong
+pixels/ready/backboarddcompletedframes, noBOquarantine orlimit/OOM/nullmapcrash.
+RealpoolreclaimandlongGUIstabilitynotyetverified onphone. Buttonsretained.
+Futureuserdata installersguard NEWce66835f fullboot, not previous0518c2d9.
+
 V59 FULL CI STARTED: run47635803888 queued exact
 8ceb43f00f87e13bfccbda5a013d584955e35cd9 fork/lemon-bringup.
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47635803888
