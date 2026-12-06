@@ -4,6 +4,13 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V57 BUTTON KERNEL CI STARTED: run47629559536 in_progress exact
+c0812f6e7807484dccd165d7cce1034ec27afccd branchlemon-bringup.
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47629559536
+Stopped after ONE launch per standing preference. Phone still TWRP, no writes.
+Next check native build + new keys test, package v57 boot, preserve userspace,
+install/reboot only after successful artifact verification/user ready.
+
 V56 RENDERER ACTIVATED / V57 PM6125 BUTTONS PREPARED (2026-12-06): user
 reported no perceived speedup, red clocks/black wallpaper and idle screen off;
 requested working buttons. Phone returned TWRP/replugged. Readonly log168651bytes
