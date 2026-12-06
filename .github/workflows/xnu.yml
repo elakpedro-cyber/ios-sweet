@@ -106,6 +106,7 @@ jobs:
           cp xnu/ports/lemon/0050-pmic-buttons.patch dxb/patches/0131-lemon-pmic-buttons.patch
           cp xnu/ports/lemon/0051-iosurface-wrap-client-image.patch dxb/patches/0132-lemon-iosurface-wrap-client-image.patch
           cp xnu/ports/lemon/0052-gpu-buffer-reclaim.patch dxb/patches/0133-lemon-gpu-buffer-reclaim.patch
+          cp xnu/ports/lemon/0053-gpu-live-buffer-capacity.patch dxb/patches/0134-lemon-gpu-live-buffer-capacity.patch
           # libfirehose_kernel is built arm64e-only; the SWEET kernel is plain arm64
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
           grep -c 'VALID_ARCHS="x86_64 arm64e arm64"' dxb/build.sh

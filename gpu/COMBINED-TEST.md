@@ -190,3 +190,15 @@ explicitly disables transactions/pressured exit and uses Interactive spawn type
 actual launchd cache entry must match; all other cache entries remain unchanged.
 This launch-policy change still needs phone validation; it does not bypass tests
 or turn a previous-boot marker into readiness for the current boot.
+
+The v60 launch-policy fix worked: a fresh controller ran and the phone passed
+552 lifetime cycles plus all real pixel gates. Real backboardd then hit a
+separate limit:256 simultaneously open BOs at94–99MiB, below the128MiB byte cap.
+Its NULL allocation caused the unlock resprings. The bounded metadata capacity
+is now1024; the byte/VA and per-submit limits are unchanged. The native smoke
+also holds512 BOs concurrently before closing them and running its lifetime test.
+On a backend allocation failure Mesa purges its existing idle BO and ring caches
+and retries once; permanent failure remains NULL. Actual allocator/purge host
+models verify both caches, bounded retry and table-lock ordering. Capacity and
+cache fixes still need native/device validation; PosterBoard failures and colour
+or wallpaper issues are separate outstanding observations.

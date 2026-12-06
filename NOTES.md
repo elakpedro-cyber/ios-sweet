@@ -4,6 +4,51 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V60 LIVE HANDLE CAP CONFIRMED / V61 CAPACITY+CACHE FIX PREPARED (2026-12-06):
+user reportsrespringsonunlock; returnedTWRP. Readonlykernel278373bytes flush38
+research/lemon-v60-log.* +v60-phone-logs. NEWUUID
+BA6FC402-4BA2-4A98-8FDB-8674A4D32C4C. Controller80 mainnowrunsdirtyflags0,
+so explicitv60 launchpolicyWORKED. Actualsmoke91PASS552/>160MiB/fourclient
+closes/reopensexit0. Triangle95PASS/EAGL171public+CA+ca-wrapzero wrong/pixels
+PASSexit0; styling184PASS; runnerexit0/newmarker/restartedbackboardd186.
+Reclaimfix nowhas REALdeviceverification, not justhost. NoGPUquarantinelogs.
+
+Newexplicitlimitdiagnostics immediatelybeforeeachcrash:
+handles256 resident256 bytes104194048 req16384 ->backboardd186SIGSEGV18;
+resident256 bytes102326272 req16384 ->281SIGSEGV1c; resident256bytes98131968
+req16384 ->335fd_bo_map(NULL). This is countcapacity at~94-99MiB, not128MiB
+bytecap andnotproof oldclosedBOleak persists. RestartsresumeGPUanddraw again,
+consistentclientcleanupworks. Actual backboardd281/335frames/runs16.2-19.8FPS.
+Afterthirdcrash normalcrashguarddisablesGPUatstart4; PosterBoard359alsoSIGTRAP
+later. Do notclaimcapacityfix solvesindependentPosterBoard/colour/wallpaper.
+
+New kernelpatch0053 staged0134 makes oneboundedBOmetadata constant1024 vs256
+forglobalresidentandperclienthandles/freescan.128MiBVA/bytes,16MiBperBO,
+128BOspersubmit,readonly/fence/TLB/quarantineguards allUNCHANGED. This increase
+is justifiedbyACTUALphonecapacitydiagnostics, not maskingunreclaimedmemory.
+HostactualIOKitrequesttest:1024globalobjects/~4MiB hitscountlimit, extraBO
+refused; drainreturnsbaseline. Existing>1000lifetime/>256MiBcumulative and
+clientrestart/quarantine PASS. Nativephonegate adds512concurrent4KiBBOs then
+closesall beforeexisting552cycles. Bothcounts mustPASSbeforeactivation.
+
+Mesa patch0009 onbackendBOallocationfailure uses EXISTINGfd_device_purge API
+(bothnormalBO+ring caches), retriesallocationONCE outside table_lock, retains
+NULLonpersistentfailure. Purgeonlyidlecachedobjects; activeresourcesnotpassed
+bythiscode. ExistingMesa locks/finalization/cachepurge pathused, no APIhacks.
+Actualbo_new +fd_device_purge extractedhosttest: cachehit/success/bothpurges/
+retryrecovery/persistentfailure/boundedattempts+outsidehashlockPASSASanUBSan.
+Publicprototypeinactualpinnedfreedreno_drmif.h verified. OtherMesaNULL/OOM
+pathsnotclaimeduniversallysafe; livebytecapstill128MiB and actualUIvalidation
+required. Newtools/test-bo-pressure.py runsafterMesaextractinbuildscript.
+ReversekernelpatchdryrunPASS. No devicewrites/rebootthisturn. NextONEfullCI
+thenstop. PhoneTWRPv59kernel+v60launchpolicy/fullbootce66835f retained.
+INSTALLNEXT: compareartifactbaselinev59manifest MERGEDwithv60updatedjobmanifest,
+so keepcurrentEnableTransactionsfalse/EnablePressuredExitfalse/Interactivespawn.
+Offlineoverlaycachedjobassert mustexpectgpu/com.lemon.gpu-check.plist(newv60),
+NOT originalv46job! No needrewritecachedlaunchd again; preserveallotherjobs.
+Verifynewkernel+Mesa/smoke artifacts, installmatchingchanges, thenactual512+552
+strictgates/currentUUID/completedUIframes/no256countOOM/unlockbehavior.
+
 V59 RENDERER NEVER ACTIVATED / V60 LAUNCH CONFIG INSTALLED (2026-12-06):
 user nofreezes but no perceivedspeedup/redclock/blackwallpaper, returnedTWRP.
 Readonlyring185460bytes flush37 research/lemon-v59-log.* +v59-phone-logs.

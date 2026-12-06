@@ -16,6 +16,17 @@ static int call(unsigned selector,void *data,size_t size)
 }
 static int allocation_lifetime_test(void)
 {
+    uint32_t live[512];
+    for(unsigned i=0;i<512;i++) {
+        struct blue_gpu_gem_new bo={4096,BLUE_GPU_BO_WC,0};
+        if(call(BLUE_GPU_SEL_GEM_NEW,&bo,sizeof(bo)))return 1;
+        live[i]=bo.handle;
+    }
+    for(unsigned i=0;i<512;i++) {
+        struct blue_gpu_gem_close close={live[i],0};
+        if(call(BLUE_GPU_SEL_GEM_CLOSE,&close,sizeof(close)))return 1;
+    }
+    puts("LEMON GPU SMOKE: PASS512 simultaneously live BOs, all closed");
     /* More than the old global256 slots and128MiB, across four connections. */
     for(unsigned round=0;round<4;round++) {
         for(unsigned i=0;i<138;i++) {

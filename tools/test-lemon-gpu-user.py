@@ -265,6 +265,19 @@ int main(){
         assert(life->find(replacement.handle)->memory!=oldMemory); /* never recycle mapped CPU backing */
         done.handle=replacement.handle;assert(invoke(life,0x09,&done,sizeof(done))==0);
     }
+    uint32_t simultaneous[LEMON_GPU_BO_MAX];unsigned liveCount=0;
+    for(;liveCount<LEMON_GPU_BO_MAX;liveCount++) {
+        blue_gpu_gem_new small={4096,BLUE_GPU_BO_WC,0};
+        int result=invoke(life,0x42,&small,sizeof(small));
+        if(result) { assert(result==kIOReturnNoMemory);break; }
+        simultaneous[liveCount]=small.handle;
+    }
+    assert(liveCount>256 && residentCount==LEMON_GPU_BO_MAX);
+    blue_gpu_gem_new overflow={4096,BLUE_GPU_BO_WC,0};
+    assert(invoke(life,0x42,&overflow,sizeof(overflow))==kIOReturnNoMemory);
+    for(unsigned j=0;j<liveCount;j++) { blue_gpu_gem_close done={simultaneous[j],0};assert(invoke(life,0x09,&done,sizeof(done))==0); }
+    assert(residentCount==baseCount && residentBytes==baseBytes);
+    puts("PASS: >256 simultaneously live BOs, bounded1024 metadata capacity;128MiB cap unchanged");
     blue_gpu_gem_new live={4096,BLUE_GPU_BO_WC,0};assert(invoke(life,0x42,&live,sizeof(live))==0);
     assert(life->clientClose()==0 && residentCount==baseCount && residentBytes==baseBytes);
     assert(life->clientClose()==0); /* idempotent close */

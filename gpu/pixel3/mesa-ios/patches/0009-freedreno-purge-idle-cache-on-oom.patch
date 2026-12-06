@@ -1,0 +1,16 @@
+--- a/src/freedreno/drm/freedreno_bo.c
++++ b/src/freedreno/drm/freedreno_bo.c
+@@ -142,6 +142,13 @@
+       return bo;
+ 
+    bo = dev->funcs->bo_new(dev, size, flags);
++   if (!bo) {
++      /* Darwin's bounded GPU window: discard idle cached BOs before failing.
++       * Do this outside table_lock; finalization/handle close acquires it.
++       */
++      fd_device_purge(dev);
++      bo = dev->funcs->bo_new(dev, size, flags);
++   }
+    if (!bo)
+       return NULL;
+ 

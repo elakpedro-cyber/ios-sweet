@@ -1,0 +1,55 @@
+--- a/iokit/Kernel/arm/LemonGPU.cpp
++++ b/iokit/Kernel/arm/LemonGPU.cpp
+@@ -17,8 +17,10 @@
+ extern "C" bool LemonGPUStart(void);
+ static IOLock *userLock;
+ static bool userReady;
++/* v60 reached256 live BOs at94-99MiB; keep128MiB bytes, expand metadata only. */
++#define LEMON_GPU_BO_MAX 1024u
+ struct LemonBO { IOBufferMemoryDescriptor *memory; uint32_t iova, size, flags; SweetSurface *surface; bool cached; };
+-static LemonBO resident[256];
++static LemonBO resident[LEMON_GPU_BO_MAX];
+ static unsigned residentCount, residentBytes;
+ 
+ /* userLock held; synchronous submit has already waited for all flush/fence words. */
+@@ -38,11 +40,11 @@
+ 
+ class LemonGPUClient : public IOUserClient {
+ 	OSDeclareDefaultStructors(LemonGPUClient);
+-	LemonBO *bos[256];
++	LemonBO *bos[LEMON_GPU_BO_MAX];
+ 	unsigned handles;
+ 	bool closing;
+ 	void dropBuffers(void);
+-	unsigned freeHandle(void) { for(unsigned i=0;i<256;i++) if(!bos[i]) return i;return 256; }
++	unsigned freeHandle(void) { for(unsigned i=0;i<LEMON_GPU_BO_MAX;i++) if(!bos[i]) return i;return LEMON_GPU_BO_MAX; }
+ 	bool queues[16], usedQueues[16];
+ 	uint32_t completed[16];
+ public:
+@@ -83,7 +85,7 @@
+ 	if (!r->size || r->size>16*1024*1024 || (r->flags&~allowed) ||
+ 	    (cache && cache!=BLUE_GPU_BO_WC && cache!=BLUE_GPU_BO_UNCACHED)) return kIOReturnBadArgument;
+ 	uint32_t size=(uint32_t)((r->size+4095)&~4095ull);
+-	if (freeHandle()==256 || residentCount==256 || residentBytes>LEMON_GPU_USER_SIZE-size) {
++	if (freeHandle()==LEMON_GPU_BO_MAX || residentCount==LEMON_GPU_BO_MAX || residentBytes>LEMON_GPU_USER_SIZE-size) {
+ 		IOLog("LEMON GPU BO: limit handles=%u resident=%u bytes=%u request=%u\n",handles,residentCount,residentBytes,size);
+ 		return kIOReturnNoMemory;
+ 	}
+@@ -100,7 +102,7 @@
+ {
+ 	uint64_t bytes=memory->getLength();
+ 	unsigned slot=freeHandle();
+-	if (!bytes || bytes>16*1024*1024 || (bytes&4095) || slot==256 || residentCount==256 ||
++	if (!bytes || bytes>16*1024*1024 || (bytes&4095) || slot==LEMON_GPU_BO_MAX || residentCount==LEMON_GPU_BO_MAX ||
+ 	    residentBytes>LEMON_GPU_USER_SIZE-bytes) {
+ 		memory->release();if (surface) surface->release();
+ 		return kIOReturnNoMemory;
+@@ -119,7 +121,7 @@
+ 	__asm__ volatile("dsb sy" ::: "memory");
+ 	/* Retain before installing PTEs: a failed TLB sync may still reference them. */
+ 	LemonBO *bo=NULL;
+-	for (unsigned i=0;i<256;i++) if (!resident[i].memory) { bo=&resident[i];break; }
++	for (unsigned i=0;i<LEMON_GPU_BO_MAX;i++) if (!resident[i].memory) { bo=&resident[i];break; }
+ 	if (!bo) {
+ 		IODelete(pages,uint64_t,count);memory->complete();memory->release();
+ 		if (surface) surface->release();
