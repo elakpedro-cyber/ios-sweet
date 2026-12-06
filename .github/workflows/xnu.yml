@@ -104,6 +104,7 @@ jobs:
           cp xnu/ports/lemon/0048-graphics-supervision-ci-fallback.patch dxb/patches/0129-lemon-graphics-supervision-ci-fallback.patch
           cp xnu/ports/lemon/0049-gpu-process-lifecycle-trace.patch dxb/patches/0130-lemon-gpu-process-lifecycle-trace.patch
           cp xnu/ports/lemon/0050-pmic-buttons.patch dxb/patches/0131-lemon-pmic-buttons.patch
+          cp xnu/ports/lemon/0051-iosurface-wrap-client-image.patch dxb/patches/0132-lemon-iosurface-wrap-client-image.patch
           # libfirehose_kernel is built arm64e-only; the SWEET kernel is plain arm64
           sed -i '' 's/ARCHS="x86_64 arm64e" VALID_ARCHS="x86_64 arm64e"/ARCHS="x86_64 arm64e arm64" VALID_ARCHS="x86_64 arm64e arm64"/' dxb/build.sh
           grep -c 'VALID_ARCHS="x86_64 arm64e arm64"' dxb/build.sh
@@ -209,6 +210,9 @@ jobs:
 
       - name: Verify lemon PM6125 button reads and HID transitions
         run: python3 tools/test-lemon-keys.py --xnu dxb/xnu
+
+      - name: Verify IOSurface wrap bounds and caller-memory lifetime
+        run: python3 tools/test-lemon-surface-wrap.py --xnu dxb/xnu
 
       - name: Verify optional lemon performance profile
         run: python3 tools/test-lemon-perf.py --xnu dxb/xnu

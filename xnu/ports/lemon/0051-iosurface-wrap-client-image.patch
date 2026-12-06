@@ -1,0 +1,189 @@
+--- a/iokit/Kernel/arm/SweetSurface.h
++++ b/iokit/Kernel/arm/SweetSurface.h
+@@ -39,6 +39,7 @@
+ 	IOOptionBits              mapCache;     /* cache mode for user mappings */
+ 	IOBufferMemoryDescriptor *state;        /* shared state page, read-only for users */
+ 	IOMemoryMap              *kernelMap;    /* lazily created for kernel copies */
++	bool                      wrapped;      /* caller pages held by prepare() */
+ 
+ 	bool init() APPLE_KEXT_OVERRIDE { return OSObject::init(); }
+ 	void free() APPLE_KEXT_OVERRIDE;
+--- a/iokit/Kernel/arm/SweetSurface.cpp
++++ b/iokit/Kernel/arm/SweetSurface.cpp
+@@ -43,6 +43,7 @@
+ enum {
+ 	kSweetSurfaceCreate             = 0,
+ 	kSweetSurfaceLookup             = 4,
++	kSweetSurfaceWrapClientImage    = 6,
+ 	kSweetSurfaceLimits             = 13,
+ 	kSweetSurfaceLookupFromPort     = 34,
+ 	kSweetSurfaceCreatePort         = 35,
+@@ -80,10 +81,13 @@
+ void
+ SweetSurface::free()
+ {
+-	if (OSDynamicCast(IOBufferMemoryDescriptor, memory) != NULL) {
++	if (wrapped || OSDynamicCast(IOBufferMemoryDescriptor, memory) != NULL) {
+ 		OSAddAtomic64(-(SInt64)allocSize, (volatile SInt64 *)&sweet_surface_wired);
+ 	}
+ 	OSSafeReleaseNULL(kernelMap);
++	if (wrapped && memory != NULL) {
++		memory->complete();
++	}
+ 	OSSafeReleaseNULL(memory);
+ 	OSSafeReleaseNULL(state);
+ 	OSObject::free();
+@@ -98,7 +102,7 @@
+ 	}
+ 	IOLockLock(sweet_surface_lock);
+ 	if (kernelMap == NULL && memory != NULL) {
+-		kernelMap = memory->map(kIOMapWriteCombineCache);
++		kernelMap = memory->map(wrapped ? mapCache : kIOMapWriteCombineCache);
+ 	}
+ 	IOLockUnlock(sweet_surface_lock);
+ 	return kernelMap != NULL ? (uintptr_t)kernelMap->getVirtualAddress() : 0;
+@@ -410,6 +414,7 @@
+ 	IOReturn addRef(SweetSurface *s, SweetSurfaceRef **refOut, bool *existing);
+ 	IOReturn returnSurface(SweetSurface *s, IOExternalMethodArguments *args);
+ 	IOReturn create(IOExternalMethodArguments *args);
++	IOReturn wrapClientImage(IOExternalMethodArguments *args);
+ 
+ public:
+ 	bool initWithTask(task_t owningTask, void *securityID, UInt32 type) APPLE_KEXT_OVERRIDE;
+@@ -646,6 +651,99 @@
+ 	return ret;
+ }
+ 
++/* iOS 16 selector 6: IOSurfaceClientWrapClientImage, not a property create.
++ * Derived from pixel3-ios patch 0154; exact 32-byte ABI verified on 20H392.
++ */
++struct sweet_surface_wrap_request {
++	uint64_t address;
++	uint32_t width, height, format, bpe, bpr, size;
++};
++static_assert(sizeof(sweet_surface_wrap_request) == 32, "IOSurface wrap ABI");
++
++static bool
++sweet_surface_wrap_valid(const sweet_surface_wrap_request &r)
++{
++	return r.address != 0 && r.size != 0 && r.size <= SWEET_SURFACE_MAX_ALLOC &&
++	       r.address + r.size > r.address && r.width != 0 && r.height != 0 &&
++	       r.width <= SWEET_SURFACE_MAX_DIM && r.height <= SWEET_SURFACE_MAX_DIM &&
++	       r.bpe != 0 && r.bpe <= 64 && r.bpr >= (uint64_t)r.width * r.bpe &&
++	       (uint64_t)r.size >= (uint64_t)r.bpr * (r.height - 1) + (uint64_t)r.width * r.bpe;
++}
++
++/* Hold the caller's actual pixels, including read-only glyph/image buffers. */
++static IOReturn
++sweet_surface_wrap_range(SweetSurface *s, uint64_t address, uint32_t size, task_t task)
++{
++	if ((uint64_t)OSAddAtomic64(size, (volatile SInt64 *)&sweet_surface_wired) +
++	    size > SWEET_SURFACE_WIRED_MAX) {
++		OSAddAtomic64(-(SInt64)size, (volatile SInt64 *)&sweet_surface_wired);
++		return kIOReturnNoMemory;
++	}
++	IOMemoryDescriptor *md = NULL;
++	bool ro = false;
++	for (int attempt = 0; attempt < 2 && md == NULL; attempt++) {
++		ro = attempt == 1;
++		md = IOMemoryDescriptor::withAddressRange(address, size,
++		    ro ? kIODirectionOut : kIODirectionInOut, task);
++		if (md != NULL && md->prepare() != kIOReturnSuccess) {
++			OSSafeReleaseNULL(md);
++		}
++	}
++	if (md == NULL) {
++		OSAddAtomic64(-(SInt64)size, (volatile SInt64 *)&sweet_surface_wired);
++		return kIOReturnVMError;
++	}
++	s->memory = md;
++	s->wrapped = true;
++	s->mapCache = kIOMapDefaultCache | (ro ? kIOMapReadOnly : 0);
++	return kIOReturnSuccess;
++}
++
++IOReturn
++IOSurfaceRootUserClient::wrapClientImage(IOExternalMethodArguments *args)
++{
++	sweet_surface_wrap_request r;
++	if (args->scalarInputCount != 0 || args->structureInput == NULL ||
++	    args->structureInputSize != sizeof(r) || args->structureInputDescriptor != NULL) {
++		return kIOReturnBadArgument;
++	}
++	memcpy(&r, args->structureInput, sizeof(r));
++	if (!sweet_surface_wrap_valid(r)) {
++		return kIOReturnBadArgument;
++	}
++	if (args->structureOutputDescriptor != NULL ?
++	    args->structureOutputDescriptor->getLength() < SWEET_SURFACE_RESULT_SIZE :
++	    (args->structureOutput == NULL || args->structureOutputSize < SWEET_SURFACE_RESULT_SIZE)) {
++		return kIOReturnNoSpace;
++	}
++	SweetSurface *s = sweet_surface_alloc();
++	if (s == NULL) {
++		return kIOReturnNoMemory;
++	}
++	s->width = r.width;
++	s->height = r.height;
++	s->pixelFormat = r.format;
++	s->bytesPerElement = (uint16_t)r.bpe;
++	s->bytesPerRow = r.bpr;
++	s->elementWidth = s->elementHeight = 1;
++	s->allocSize = r.size;
++	IOReturn ret = sweet_surface_wrap_range(s, r.address, r.size, fTask);
++	if (ret == kIOReturnSuccess) {
++		if (sweet_surface_publish(s)) {
++			ret = returnSurface(s, args);
++		} else {
++			ret = kIOReturnNoResources;
++		}
++	}
++	static uint32_t logged;
++	if (ret != kIOReturnSuccess || logged++ < 16) {
++		IOLog("LEMON SURF: wrap id=%u %ux%u bpe=%u bpr=%u size=%u -> %#x\n",
++		    s->id, s->width, s->height, r.bpe, s->bytesPerRow, s->allocSize, ret);
++	}
++	s->release();
++	return ret;
++}
++
+ IOReturn
+ IOSurfaceRootUserClient::create(IOExternalMethodArguments *args)
+ {
+@@ -684,7 +782,24 @@
+ 	}
+ 	s->parentID = args->scalarInputCount > 0 ? (uint32_t)args->scalarInput[0] : 0;
+ 	ret = sweet_surface_layout(s, props);
+-	if (ret == kIOReturnSuccess) {
++	OSNumber *address = OSDynamicCast(OSNumber, props->getObject("IOSurfaceAddress"));
++	if (ret == kIOReturnSuccess && address != NULL) {
++		uint64_t need = (uint64_t)s->bytesPerRow * (s->height ? s->height - 1 : 0) +
++		    (uint64_t)s->width * s->bytesPerElement;
++		sweet_surface_wrap_request r = { address->unsigned64BitValue(), s->width, s->height,
++		    s->pixelFormat, s->bytesPerElement, s->bytesPerRow,
++		    sweet_dict_u32(props, "IOSurfaceAllocSize", need <= SWEET_SURFACE_MAX_ALLOC ? (uint32_t)need : 0) };
++		if (s->offset != 0 || s->planeCount != 0 || s->elementWidth != 1 ||
++		    s->elementHeight != 1 || !sweet_surface_wrap_valid(r)) {
++			ret = kIOReturnBadArgument;
++		} else {
++			s->allocSize = r.size;
++			ret = sweet_surface_wrap_range(s, r.address, r.size, fTask);
++			if (ret == kIOReturnSuccess && !sweet_surface_publish(s)) {
++				ret = kIOReturnNoResources;
++			}
++		}
++	} else if (ret == kIOReturnSuccess) {
+ 		IOBufferMemoryDescriptor *mem = NULL;
+ 		if ((uint64_t)OSAddAtomic64(s->allocSize, (volatile SInt64 *)&sweet_surface_wired) +
+ 		    s->allocSize <= SWEET_SURFACE_WIRED_MAX) {
+@@ -739,6 +854,10 @@
+ 	}
+ 	case kSweetSurfaceCreate:
+ 		return create(args);
++	case kSweetSurfaceWrapClientImage:
++		return wrapClientImage(args);
++	case 7: /* Unimplemented WrapClientMemory must not yield a zeroed fake client. */
++		return kIOReturnUnsupported;
+ 	case kSweetSurfaceLookup: {
+ 		SweetSurface *s = sweet_surface_copy((uint32_t)arg0);
+ 		IOReturn ret = kIOReturnNotFound;

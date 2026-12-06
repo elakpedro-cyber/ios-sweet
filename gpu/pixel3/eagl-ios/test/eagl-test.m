@@ -105,6 +105,11 @@ typedef char GLchar;
 
 static int failures, no_pixels;
 
+#ifndef BLUE_HOST
+/* 20H392 ABI: selector 6 wraps these caller-owned pixels; it does not allocate blank pixels. */
+static IOSurfaceRef (*wrap_image)(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, void *);
+#endif
+
 #define say(...) do { printf("EAGL-TEST: " __VA_ARGS__); fflush(stdout); } while (0)
 
 static void
@@ -117,6 +122,48 @@ check(const char *phase, const char *what, int ok, const char *detail)
 	say("%s %s %s%s%s\n", phase, what, ok ? "PASS" : "FAIL", detail[0] ? ": " : "", detail);
 	failures += !ok;
 }
+
+#ifndef BLUE_HOST
+static void
+check_wrapped_images(void)
+{
+	wrap_image = dlsym(RTLD_DEFAULT, "IOSurfaceWrapClientImage");
+	int (*bulk)(IOSurfaceRef, void *, size_t *) = dlsym(RTLD_DEFAULT, "IOSurfaceGetBulkAttachments");
+	check("wrap", "framework API", wrap_image != NULL && bulk != NULL, "20H392 wrap and bulk attachments");
+	if (!wrap_image || !bulk) return;
+	uint8_t *allocation = calloc(1, 4096);
+	if (!allocation) { check("wrap", "allocation", 0, ""); return; }
+	uint8_t *pixels = allocation + 7; /* unaligned buffer, final row has no trailing padding */
+	for (unsigned i = 0; i < 228; i++) pixels[i] = (uint8_t)(i + 1);
+	for (unsigned properties = 0; properties < 2; properties++) {
+		IOSurfaceRef surface;
+		if (properties) {
+			NSDictionary *p = @{ (id)kIOSurfaceWidth: @17, (id)kIOSurfaceHeight: @3,
+			    (id)kIOSurfaceBytesPerElement: @4, (id)kIOSurfaceBytesPerRow: @80,
+			    (id)kIOSurfaceAllocSize: @228, (id)kIOSurfacePixelFormat: @((uint32_t)'BGRA'),
+			    @"IOSurfaceAddress": @((uintptr_t)pixels) };
+			surface = IOSurfaceCreate((__bridge CFDictionaryRef)p);
+		} else {
+			surface = wrap_image(17, 3, 'BGRA', 80, 228, pixels);
+		}
+		const char *name = properties ? "IOSurfaceAddress" : "selector 6";
+		int valid = surface && IOSurfaceGetID(surface) != 0 && IOSurfaceGetBaseAddress(surface) != NULL &&
+		    IOSurfaceGetWidth(surface) == 17 && IOSurfaceGetHeight(surface) == 3 &&
+		    IOSurfaceGetBytesPerRow(surface) == 80 && IOSurfaceGetAllocSize(surface) == 228;
+		check("wrap", name, valid, "real nonzero surface id, mapped pixels, exact row/size");
+		if (valid) {
+			check("wrap", "original pixels", !memcmp(IOSurfaceGetBaseAddress(surface), pixels, 228), name);
+			pixels[5] ^= 0x55;
+			check("wrap", "live alias", ((uint8_t *)IOSurfaceGetBaseAddress(surface))[5] == pixels[5], name);
+			uint8_t attachments[0x70]; size_t size = sizeof(attachments);
+			memset(attachments, 0xa5, sizeof(attachments));
+			check("wrap", "bulk attachments", bulk(surface, attachments, &size) == 0, name);
+		}
+		if (surface) CFRelease(surface);
+	}
+	free(allocation);
+}
+#endif
 
 /* ---- the GL calls the scene makes, through whichever door the phase uses ------------------------ */
 
@@ -410,6 +457,15 @@ scene(const char *phase, id context, const struct gl *gl, BOOL (*tex_image)(id, 
 	static const GLfloat corners[] = { -0.5f, -0.5f, 0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f };
 	static const GLfloat places[] = { 0, 0, SRC, 0, 0, SRC, SRC, SRC };   /* in the picture's pixels (texture2DRect) */
 	IOSurfaceRef target = surface_new(DST, STALE), picture = surface_new(SRC, 0);
+	void *wrapped_pixels = NULL;
+#ifndef BLUE_HOST
+	if (!strcmp(phase, "ca-wrap")) {
+		if (picture) CFRelease(picture);
+		wrapped_pixels = calloc(1, SRC * SRC * 4 + 7);
+		picture = wrapped_pixels && wrap_image ?
+		    wrap_image(SRC, SRC, 'BGRA', SRC * 4, SRC * SRC * 4, (uint8_t *)wrapped_pixels + 7) : NULL;
+	}
+#endif
 	GLuint colour = 0, framebuffer = 0, texture = 0, vs, fs, program;
 	const GLchar *text;
 	GLint linked = 0, where;
@@ -419,6 +475,9 @@ scene(const char *phase, id context, const struct gl *gl, BOOL (*tex_image)(id, 
 
 	if (target == NULL || picture == NULL) {
 		check(phase, "iosurfaces", 0, "IOSurfaceCreate failed");
+		if (target) CFRelease(target);
+		if (picture) CFRelease(picture);
+		free(wrapped_pixels);
 		return;
 	}
 	picture_fill(picture);
@@ -512,6 +571,7 @@ scene(const char *phase, id context, const struct gl *gl, BOOL (*tex_image)(id, 
 	gl->DeleteTextures(1, &colour);
 	CFRelease(target);
 	CFRelease(picture);
+	free(wrapped_pixels);
 }
 
 static void
@@ -560,6 +620,9 @@ phase_ca(void)
 		return;
 	}
 	scene("ca", context, &via_table, tex_image_ca);
+#ifndef BLUE_HOST
+	scene("ca-wrap", context, &via_table, tex_image_ca);
+#endif
 	((void (*)(id, SEL))objc_msgSend)(context, sel_registerName("release"));
 }
 
@@ -589,6 +652,9 @@ main(int argc, char **argv)
 			say("FAIL (shim off)\n");
 			return 1;
 		}
+#ifndef BLUE_HOST
+		check_wrapped_images();
+#endif
 		if (strcmp(which, "ca") != 0) {
 			phase_public();
 		}

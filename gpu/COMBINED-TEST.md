@@ -142,3 +142,21 @@ named backboardd with executable `/usr/libexec/backboardd` and sends SIGTERM.
 Its existing launchd KeepAlive job starts the replacement; no external CLI is
 needed. Success of the signal alone does not prove that the restarted service
 uses the GPU: check the new backboardd PID, renderer log and actual interface.
+
+The v57 phone run proves why UI acceleration was absent: backboardd280 reached
+CA's GL renderer, created its target and compiled shaders, then issued IOSurface
+selector6 and crashed in IOSurfaceClientGetBulkAttachments (state+0x30 was NULL).
+The unimplemented selector returned success with a zeroed lock result. This is
+IOSurfaceWrapClientImage, a 32-byte caller-memory request, not a new blank buffer.
+The 20H392 library assembly confirms both the request layout and subsequent
+state-pointer read. Pixel3 patch0154 implements this same path; the adaptation
+retains our quota, bounds and mapping checks. IOSurfaceAddress creates also wrap
+the caller's real pixels instead of allocating zeros. Prepared user pages are
+completed on free; read-only sources keep read-only, cached mappings. Selector7
+is refused explicitly until implemented, so it cannot produce another fake client.
+The native EAGL gate now checks unaligned/tail-short wrapped buffers, live pixel
+aliasing, bulk attachments and a third GPU pixel scene using a wrapped picture.
+Existing public/CA pixel tests remain. First3 completed EAGL frames log PID,
+draws/shared targets/copies/timing, so eagl-test output cannot be mistaken for
+backboardd frame completion. Host bounds/pin/quota models pass; the actual kernel,
+new native gates and real backboardd frames still require CI/device verification.

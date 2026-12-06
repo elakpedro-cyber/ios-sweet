@@ -4,6 +4,49 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V57 EXACT UI FAILURE FOUND / V58 WRAPPED IOSURFACE FIX PREPARED (2026-12-06):
+user confirmed Power wakes and both volume keys work, then requested careful
+investigation of absent acceleration while away. Phone TWRP connected. Readonly
+kernel188045bytes flush20 research/lemon-v57-log.* and v57-phone-logs. NEWUUID
+6A8C3439-8DED-4AF5-95BA-13156F1C4EE7 matches real readiness marker. GPU tests all
+PASS actualexit0. Renderer-enabled backboardd280 creates FD610CA context,
+real renderer1033040d0, display surface16, compiles initialvertex/fragmentshaders.
+Then SWEET SURF selector6 -> SIGSEGV address30 in memmove, LR actual
+IOSurfaceClientGetBulkAttachments+44, QuartzCore callers. Service restarts298.
+No successful render_update/completed GPU CA frame shown. This is a crash
+before frame completion, not evidence that GPU acceleration was already working.
+Key logs actual Consumer0x30/e9/ea events, HID1client corroborate user report.
+
+Exact actual20H392 exports/assembly read locally (private dumps never commit):
+IOSurfaceClientWrapClientImage1a3986580, IOSurfaceWrapClientImage1a398a7b4;
+selector6 input32B = address64,width32,height32,format32,bpe32,bpr32,size32,
+outputa68lockresult. ClientFromLockResult accepts zeroed answer, caches zero
+state pointer; BulkAttachments1a3983fb8 readsclient+70 (result+8), adds30,
+memmoves<=70bytes. Our SweetSurface default acknowledged selector6 and zeroed
+alloutput. This directly explains address30 crash. NOT just missing attachments.
+Research/pixel3-donor patch0154 implements same wrap path; adapted with credit,
+actualABI reverified, no guessed parent/address layout. Donor0182 double-release
+fix also reviewed; not applied speculatively to this null-state creation failure.
+
+New lemonpatch0051 (CI0132) adds real caller-backed descriptor/prepare/readonly
+fallback, valid state mapping via existingreturnSurface; wiredquota accounting
+and unwind on errors, complete on free, cachedaliases respectingreadonly.
+Preserves exact row/lastrow byte size; checks dimensions/BPE/span/overflow/output.
+Dictionary IOSurfaceAddress also maps caller pixels (previously zeroallocated).
+Selector7 unknownWrapClientMemory explicitlyUnsupported instead of fake success.
+Host actualvalidator/pinhelper C++14WallWextraWerrorASanUBSan PASS: unaligned,
+shortlastrow, badsizes/overflow, RW/RO/failure/quota rollback. API doubles, not
+actualdevice proof. ReversepatchdryrunPASS. Native SDK compile pending.
+Native eagl-test adds real frameworkwrap/id/layout/livealias/bulkattachments
+checks for selector6+dictionary and third ca-wrap GPUscene, oldpixelgateskept.
+EAGL logs only first3 completed frames withPID/draws/shared/copied/timing to
+separate test frames from actualbackboardd. No forcedmarkers, no testsweakened.
+No phonewrites/rebootthisturn. Next ONEfullCI (kernel+GPUuserspace) thenstop;
+afteruserready verify both artifacts, update eagl-test+changedEAGLlibrary and
+v58kernel together; preserve v57buttons/allbootflags and fullbootguard27e73e93.
+Need realnativePASS + no selector6crash + backboardd frame completion before
+claiming any UIaccel/performance. More unsupported runtime paths remain possible.
+
 V57 BUTTON BOOT INSTALLED / REBOOT COMMANDED (2026-12-06): user ready.
 CI47629559536 SUCCESS exactc0812f6e7807484dccd165d7cce1034ec27afccd.
 Native kernel build + new PM6125 button test + full existing regression suite

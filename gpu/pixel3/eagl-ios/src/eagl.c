@@ -1456,6 +1456,10 @@ frame_end(struct eagl *e, bool finished)
 	after = now_us();
 	e->in_frame = false;
 	e->frames++;
+	if (e->frames <= 3) {
+		say("LEMON CA FRAME: pid=%d frame=%u draws=%u shared=%u copied=%u total_us=%llu wait_us=%llu\n",
+		    getpid(), e->frames, e->draws, in_place, copied, after - e->began, waited - before);
+	}
 	if (latency_lines) {
 		uint64_t tpidr;
 
