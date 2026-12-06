@@ -180,3 +180,13 @@ Mesa's pipe-control constructor now checks allocation and mapping failures,
 cleans up its pipe and returnsNULL instead of calling fd_bo_map(NULL). This is
 not a claim that every Mesa OOM path is now covered. Native build, device lifetime
 stress and sustained real-interface rendering remain required before success.
+
+The first v59 phone run did not reach these tests: the supervisor was killed
+for idle exit during dyld/libSystem initialization, before main could acquire
+its dirty-state guard. Its unchanged logfile and ready marker were from v58;
+the current backboardd correctly stayed software. The one-shot launch job now
+explicitly disables transactions/pressured exit and uses Interactive spawn type
+(as the existing cached backboardd job does). Both the standalone plist and its
+actual launchd cache entry must match; all other cache entries remain unchanged.
+This launch-policy change still needs phone validation; it does not bypass tests
+or turn a previous-boot marker into readiness for the current boot.

@@ -4,6 +4,43 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V59 RENDERER NEVER ACTIVATED / V60 LAUNCH CONFIG INSTALLED (2026-12-06):
+user nofreezes but no perceivedspeedup/redclock/blackwallpaper, returnedTWRP.
+Readonlyring185460bytes flush37 research/lemon-v59-log.* +v59-phone-logs.
+Kernel nativebootstrap/selftest80 passes, servicepublished. But controller80
+is JETSAM_REASON_MEMORY_IDLE_EXIT(reason1:9,signal9) beforemain. Samplers show
+libSystem_initializer/libdispatch timeinit then dyldinitializers; no main/log
+open/nocontrollerSPAWN/nosmokePASS552/newpixels/newbackboardd inthisboot.
+Currentcache slide46dc4000 vs priorv58slide3a36c000. Downloadedcontrollerlog
+19198bytes BINARYIDENTICALv58 log; readinessUUID7DAFAA37... alsoSTALEv58.
+Correctinterpretation: v59 stayedSOFTWARE; lackoffreezes doesNOTprove reclaim
+fix. No actualv59native552stress proof yet. v58 actual15–16FPS remains only
+realGPUUImeasurement. Redclock/wallpaper not validGPUenable indicators.
+Existingimage-styling shim ignores presets/tint; PosterBoard previouslycrashed;
+colour/wallpaper specificcauses not established bycurrentlogs, avoidclaims.
+
+V60 is CONFIGONLY, noCI/newkernel. Jobcom.lemon.gpu-check nowexplicit
+EnableTransactions=false, EnablePressuredExit=false, POSIXSpawnType=Interactive
+(the actualcachedbackboardd jobusesInteractive). ExistingRunAtLoadtrue,
+KeepAlivefalse, root,args unchanged. Intended to preventearlyidleexit BEFORE
+main canacquire existingdirtyguard. Explicitfalse +spawnrole is targetjob-only;
+defaults alone were not protective. Actualnewspawnflags/resultstillpending.
+OfficialApplelaunchd.plist man explainsEnableTransactions permittingSIGKILL;
+modernmanEnablePressuredExit impliestransactions; reviewedasbackground,
+not proof thatiOS honorsnewsettings. No globalmemorystatus changes/noforcedready.
+AppliedstandaloneplistANDonlythatjob inactualcached531joblaunchdplist;
+roundtripdeepcomparison provedallothercachedkeys/jobs unchanged.
+Freshreadonlyjournal17transactions/1832home sectors allapplied; localCOW
+checkpoint/fsckprepost/hash/modes verified. Bundle9ranges827392bytes afterSHA
+c6fb4646cc625b90e15587bc20698121ce975c988504e1e8194c48a8458f6266. Guardedwrite/readback9/9 thenwholebundleverified, journalempty6dea00.
+No bootwrites; fullbootce66835f2695626fbd91f691f257ce8bd7737cb4fc6fdf7c931e73379173f372,
+recovery/dtbo hashes unchanged. v59allbinariesretained. adbrebootreturned0.
+Files research/v60-changed, v60-install.log, gpu-v60-phone-update retained.
+NEXT afteruserobserves returnTWRP, clonev59readers tov60/readNEWkernel/controller.
+Require freshcontrollerbootUUID (notv58), dirtyflags/actual552stress/pixels,
+backboarddGPUframes beforeanyFPSclaim. Ifearlyidleexitrecurs, inspectactual
+launchdspawnpolicy ratherthan repeatGPUkernelchanges. NoActionslaunched.
+
 V59 KERNEL + MESA/SMOKE INSTALLED / REBOOT COMMANDED (2026-12-06): user ready.
 CI47635803888 SUCCESS exact8ceb43f00f87e13bfccbda5a013d584955e35cd9, bothjobs.
 KernelSDK/lifetime&TLBtests + MesaSDK/actualpipeOOMconstructor allPASS.
