@@ -4,6 +4,17 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V58 FULL CI STARTED: run47631810887 queued exact
+5a0c515e03ccce31dd98d72ec804244508c518ff fork/lemon-bringup.
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47631810887
+Stopped after ONE launch as requested in standing workflow. No device writes.
+Host wrap/keys/EAGLcurrent tests PASS; actual SDK/newnativeprobes awaitingCI.
+Phone TWRP v57kernel/fullboot27e73e93, v56runner/v55EAGL/v54Mesa preserved.
+NEXT when ready: verifybothkernel+GPUartifacts, installchanged EAGL/eagl-test
+and matchingv58kernel together; never replace newer ready logic with oldrunner.
+Do not claim UI acceleration until backboardd PID emits completed CA frames
+and user confirms actual UI behavior. Buttons now confirmedworking.
+
 V57 EXACT UI FAILURE FOUND / V58 WRAPPED IOSURFACE FIX PREPARED (2026-12-06):
 user confirmed Power wakes and both volume keys work, then requested careful
 investigation of absent acceleration while away. Phone TWRP connected. Readonly
