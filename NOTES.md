@@ -4,6 +4,50 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V58 REAL UI FRAMES + OOM/NULL-BO CRASH DIAGNOSED (2026-12-06): user saw Siri,
+no touch response and central spinner after screen wake; accidentally booted iOS
+again before returningTWRP, so retained ring may be later run, not firstincident.
+Phone alreadyTWRP; no more manualrecovery needed. Readonlysaved236466bytes flush29
+research/lemon-v58-log.* +v58-phone-logs. Current readinessUUID
+7DAFAA37-2776-4431-85CB-4F1E7EC1E26D. Allnewwrap(id/layout/livealias/bulk) and
+public/CA/ca-wraprealGPU pixeltests PASSexit0; samebootready and runnerexit0.
+First ACTUALbackboardd315 completedGPUframes, not merely context: renderer
+render_update returns109808200, first3frames386799/300211/43016us, 4draws and
+sharedIOSurfacetarget. Later180+frames, runs16.3/15.2/15.6FPS. Actual framebuffer
+75/72frames per5seconds consistent. Oldselector6/nullstate crash absent.
+Thus GPU UI rendering NOWPROVEN for this run, smooth/stableUI NOT achieved.
+
+Newfailure: GL_OUT_OF_MEMORY0x505 starts(frame~40), thenTexImage/Draw505/506,
+backboardd315 crashes address1c at bluegl+4eac80. Repeat354 fails samePCduring
+initialcontextcreate;365startsagain. No kernelpanic. Exact local stripped
+MachO disassembly + embedded string __fd_bo_map and pinnedMesa26.3.1 source
+freedreno_bo.c identify actualfd_bo_map entry: ldrb w8,[x0,#28]; x0NULL.
+Caller4eca8c callsmap afterfd_bo_new(4096,flags81) withoutcheckingNULL. The
+crashreport exportnamebluegl_iosurface_importable+4e6950 is WRONG nearestexport;
+do not callit an IOSurfaceimportcrash. Private abi dumpsv58-mesa-*.bin,
+v58-mesa/src/freedreno/drm/*.c (pinnedtarball) retained.
+
+ActualkernelLemonGPU.cpp global resident[256]/residentBytes128MiB. GEM_CLOSE
+onlyclearsclient bos[], never returns resident slot/bytes/IOVA; clientClosealso
+neverreclaims globalstate. This makes repeatedframes/processrestarts finite.
+Existinghostrequesttest adapted PRIVATEresearch/reproduce_v58_bo_exhaustion.py
+running actualsourcewithIOKit/GPUdoubles:250small4Kallocate/closecycles exhaust
+remaining global256slots withonly1048576bytes; freshclientallocation fails too.
+Savedresearch/v58-bo-exhaustion.txt. Proves realcode lifecyclebug; actualphone
+limit hit(slotcount versus128MiB versusotherallocfailure) NOTinstrumented.
+ObservedphoneOOM+NULLBO is consistent; do notclaim exactphonecounter256.
+bluedrm USERPTR fallback unsupported bylemonkernel, so cannotrescueexhaustion.
+NOFIX/APPLIED/noCI/no phonewrites/rebootthisturn. This turn was diagnosis.
+NEXT implement safeBO reclamation/reuse with synchronousGPUcompletion + correct
+SMMUunmap/TLBsync, ownership/CPUmaplifetimes, quarantining allmemoryon GPUfault;
+recycle closedhandles/IOVA/slots acrossclients, failgracefully onactualOOM.
+Do notjustincreasecapsorfreepageswhileGPUcouldstillaccessoldPTEs. Add sustained
+allocation/close/restart regression beyond256objects/128MiB cumulatively and
+fault/quarantine tests beforephonebuild. Mesa NULLfailure pathalso needsproper
+handling, not map(NULL) hack tohideerror. Currentv58 fullboot0518c2d9 retained.
+Powerdown/up pairs inring exceptfinalheldrecoveryattempt; eventtimestampsmissing,
+Siri activationcause notproven (do notclaim buttonreleasebug fixed/confirmed).
+
 V58 MATCHING KERNEL + EAGL INSTALLED / REBOOT COMMANDED (2026-12-06): user ready.
 CI47631810887 SUCCESS exact5a0c515e03ccce31dd98d72ec804244508c518ff.
 Native kernel/SDKbuild + IOSurfacewrap/keys/existingregressions allPASS.
