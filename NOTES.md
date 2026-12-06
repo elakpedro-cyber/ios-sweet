@@ -4,6 +4,24 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V56 CONTROLLER INSTALLED / REBOOT COMMANDED (2026-12-06): user said ready.
+Short CI47628440115 SUCCESS exact2db09ab76505f5440995006104c42f27a8521022.
+Native supervision tests + actual iOS SDK build PASS. All3artifact hashes and
+MachO arm64/iOS16/4KiBcode slots verified; controller libSystem-only guard PASS.
+Installed ONLY /usr/local/bin/lemon-gpu-check SHA
+ e159bb0dd6d6aaf4b9fcbfab3024ab8ee108580cfba7fc51171da1d6ab439b1f.
+Fresh readonly journal audit17transactions/1344latesthome sectors all matched;
+fresh local qcow2 checkpoint, HFS fsck pre/post OK, cached launchd unchanged.
+Bundle research/gpu-v56-phone-update:7ranges/32768bytes, afterSHA 8d449591d76720e8ede55ef7dd603759ffc182dfe85281d9920ee4f25140f135.
+Guarded installer checked every preimage, wrote/readback all7 then whole bundle;
+boot94ce522bb26618ea478a78d7e0f03cb81dcdb75fd9836086a945b85717d27288,
+recovery/dtbo unchanged. Journal start=end0x85400. adb reboot returned0.
+v55EAGL/v54Mesa/v50kernel retained. No new Actions run this turn.
+NEXT after observation/TWRP read NEW bootUUID, controller alltests PASS,
+restart requested exact backboardd PID, NEW daemon/BLUEEAGL ON in backboardd,
+real CA frames and UI performance. UI acceleration NOT YET verified.
+Previous v55 real GPU/API tests already all PASS. Logs research/v56-install.log.
+
 V55 ALL GPU GATES PASS / V56 SERVICE RESTART FIX PREPARED (2026-12-06): user
 returnedTWRP. Readonlykernelring research/lemon-v55-log.bin/.txt184908bytes
 flush43 +v55-phone-logs. NEWUUID3225353E-A0F0-47D8-B735-D51014053633.
