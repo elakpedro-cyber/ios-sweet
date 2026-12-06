@@ -4,6 +4,16 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V59 FULL CI STARTED: run47635803888 queued exact
+8ceb43f00f87e13bfccbda5a013d584955e35cd9 fork/lemon-bringup.
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47635803888
+Stopped after ONE launch as requested in standing workflow. No device writes.
+Host core/request lifetime+quarantine/Mesa pipeOOM/execgate/sampler tests PASS.
+NativeSDK and actualphone552stress remainpending. PhoneTWRPv58fullboot0518c2d9.
+Nextuserready verifykernel+Mesa/userspace together; includeNEWlemon-gpu-smoke,
+Mesa andmatchingkernel, retainv56runner/v58wrap/v57buttons; comparemanifestall.
+Do not promise smooth/stableUI untilactualnewstrictgates+backboarddtestresult.
+
 V59 GPU RECLAIM FIX PREPARED (2026-12-06): user explicitly requested fix.
 New lemonpatch0052 stagedCI0133: first-fit holes in existing128MiB PTEwindow,
 lemon_gpu_user_unmap validatesrange/livePTEs, requireshealthy+idle, clearsPTEs,
