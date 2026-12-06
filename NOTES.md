@@ -4,6 +4,16 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V55 USERSPACE-ONLY CI STARTED: run47626576766 in_progress exact
+9a63c9bef1e8566837a63a780bdc855adaa99e85 fork/lemon-gpu-mesa.
+https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47626576766
+Stoppedafterlaunchperpreference. PhoneTWRPv54libs/minimalrunner/v50kernel.
+Nextverifynewreal-pthreadhosttest/nativeiOScompile/artifactsignatures/minimal
+controllerdeps, comparev54manifestandinstallONLYchangedfiles viafreshjournal/
+COW/fullboot94ce522bguard. Kernelunchanged. Thenstrictpublicsetter+nil+pixels/
+EAGL+samebootready+backboarddrestart; CAUIacceleration/performanceunproven.
+No phonewrites/rebootthisturn; no fakeBOOL/testskip/markerforce.
+
 V54 REAL GPU RENDERING VERIFIED / V55 EAGL SETTER PREPARED (2026-12-06): user
 returnedTWRP. Readonlykernelring research/lemon-v54-log.bin/.txt181786bytes
 flush37 +v54-phone-logs. NEWUUID98229538-0866-4CBA-BF0B-65A8BFA66D26.
