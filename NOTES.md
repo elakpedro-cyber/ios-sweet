@@ -4,6 +4,40 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V59 GPU RECLAIM FIX PREPARED (2026-12-06): user explicitly requested fix.
+New lemonpatch0052 stagedCI0133: first-fit holes in existing128MiB PTEwindow,
+lemon_gpu_user_unmap validatesrange/livePTEs, requireshealthy+idle, clearsPTEs,
+cleansphysicaltables64bit, dsb, lc_tlb invalidation+sync andidle recheck BEFORE
+backingmemoryrelease. Anybusy/context/TLBfailure permanentlystopsbackend and
+keepsbackingmemoryquarantined. Submit rejects IBpagesinsideunmappedholes.
+LemonGPU reusableglobalresident slots andperclienthandleholes; closedBOretire
+unmapsfirst, completes/releasesdescriptorandIOSurface onlyonsuccess, decrements
+liveglobalcount/bytes. Failedmap beforeanyPTE freesunexposedallocation; failed
+postPTEsync keepsit. clientClose + free drainbuffers underexistingglobaluserLock;
+closingflag prevents newrequests betweenclose andterminate. No capsraised.
+IOUserClient::mapClientMemory64 confirmedmaps by actualMD, mappingretainsit:
+oldCPUmapping cannotaliasreplacementphysicalbacking. Standardbluedrm unmaps
+beforeGEMclose; its unmap API querieslivehandle, as existingABIrequires.
+NativeGPUcompletion is existing synchronoussubmit flush/event/fourfencewords;
+unknownfutureasyncsubmissions would require lifecycle redesign, not covered.
+
+Actualcore hostC11ASanUBSan:2048map/unmapreusecycles, crossL3/unmappedIBholes,
+bounds/doubleunmap, busyPTEpreservation, failedTLBquarantineallPASS. ActualIOKit
+requestcode C++17ASanUBSan:>1000allocations/>256MiBcumulative, handle/IOVAreuse,
+differentCPUbacking, clientclose/free/restart, unmapfailurekeepallmemoryPASS.
+Models do not prove actualhardwareTLB behavior. Old80writes andallguards kept.
+AddedphoneGPU-smoke552allocationlifetimes (>160MiB) across4close/reopens, with
+unclosedbuffer eachround toexerciseclientcleanup. MustPASSbeforeactualready.
+Mesa patch0008 checksNULLpipe-control BO andmapfailure, destroyspipe(cleanBOif
+allocated) andreturnsNULL; actualconstructor hostfaultinjectionPASS. Not all
+otherMesaOOMpathsclaimedsafe; sustainedUIandactualpoolcountersstillneeded.
+Newtest-pipe-oom.py runsagainstactualpatchedMesa afterextract inbuildscript.
+RegressionMesaexecgates+samplerPASS, reversekernelpatchdryrunPASS.
+No devicewrites/rebootyet; phoneTWRPstillv58/fullboot0518c2d9. Next ONEfullCI
+(kernel+Mesa/userspace), stop perstandingpreference. Whenuserready verifyboth
+artifacts andinstallmatchingkernel+updatedMesa/smoke; retainv58wrap/v57buttons.
+ThenactualnewbootUUID/smoke552/pixels/backboarddframes/OOMcounters/userUIcheck.
+
 V58 REAL UI FRAMES + OOM/NULL-BO CRASH DIAGNOSED (2026-12-06): user saw Siri,
 no touch response and central spinner after screen wake; accidentally booted iOS
 again before returningTWRP, so retained ring may be later run, not firstincident.

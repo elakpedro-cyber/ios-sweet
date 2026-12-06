@@ -160,3 +160,23 @@ Existing public/CA pixel tests remain. First3 completed EAGL frames log PID,
 draws/shared targets/copies/timing, so eagl-test output cannot be mistaken for
 backboardd frame completion. Host bounds/pin/quota models pass; the actual kernel,
 new native gates and real backboardd frames still require CI/device verification.
+
+The v58 phone run passed the new wrap gates and produced real backboardd GPU
+frames (roughly15–16fps) before OOM and a NULL-BO crash. The development kernel
+kept every closed BO's global slot, backing pages and IOVA until reboot; a new
+client inherited the exhausted pool. The reclaim update clears idle PTEs,
+cleans tables and waits for SMMU TLB synchronization before completing/releasing
+the descriptor and surface. GPU/TLB/busy failures stop the backend and retain
+backing allocations. Holes, per-client handles and global slots are reusable;
+CPU mappings retain their own descriptor, so backing memory is never aliased
+into a different live CPU mapping by a buffer cache. Client close/free drains
+remaining BOs. No resource caps are raised.
+Host tests exercise2048 map/unmap cycles, L3 crossings, unmapped-IB rejection,
+TLB/busy failure quarantine, >1000 allocations and >256MiB cumulatively plus
+client restart/free. They use actual allocator/request code with backend doubles.
+The phone smoke gate additionally performs552 lifetimes (>160MiB) and four
+client close/reopens. Existing80 actual GPU writes and all EAGL pixel gates stay.
+Mesa's pipe-control constructor now checks allocation and mapping failures,
+cleans up its pipe and returnsNULL instead of calling fd_bo_map(NULL). This is
+not a claim that every Mesa OOM path is now covered. Native build, device lifetime
+stress and sustained real-interface rendering remain required before success.

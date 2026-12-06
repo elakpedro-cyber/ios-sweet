@@ -1,0 +1,21 @@
+--- a/src/freedreno/drm/freedreno_pipe.c
++++ b/src/freedreno/drm/freedreno_pipe.c
+@@ -63,7 +63,18 @@
+    pipe->control_mem = fd_bo_new(dev, sizeof(*pipe->control),
+                                  FD_BO_CACHED_COHERENT | _FD_BO_NOSYNC,
+                                  "pipe-control");
++   if (!pipe->control_mem) {
++      ERROR_MSG("pipe-control allocation failed");
++      pipe->funcs->destroy(pipe);
++      return NULL;
++   }
+    pipe->control = fd_bo_map(pipe->control_mem);
++   if (!pipe->control) {
++      ERROR_MSG("pipe-control mapping failed");
++      fd_bo_del(pipe->control_mem);
++      pipe->funcs->destroy(pipe);
++      return NULL;
++   }
+ 
+    /* We could be getting a bo from the bo-cache, make sure the fence value
+     * is not garbage:

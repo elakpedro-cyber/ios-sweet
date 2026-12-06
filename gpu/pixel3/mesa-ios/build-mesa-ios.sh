@@ -63,6 +63,7 @@ if [ "${CLEAN:-0}" = 1 ] || [ ! -d "$M" ] || [ "$(cat "$M/.blue-patches" 2>/dev/
 	echo "$PATCHES" > "$M/.blue-patches"
 fi
 # the libdrm stand-in + the uapi header always come fresh from mesa-ios/
+python3 "$H/tools/test-pipe-oom.py" "$M"
 mkdir -p "$M/src/bluedrm"
 for f in "$H"/bluedrm/* "$H/blue_gpu_uapi.h"; do
 	cmp -s "$f" "$M/src/bluedrm/$(basename "$f")" || cp "$f" "$M/src/bluedrm/"

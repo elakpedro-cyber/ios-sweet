@@ -14,6 +14,28 @@ static int call(unsigned selector,void *data,size_t size)
     if(rc || returned!=size) { printf("LEMON GPU SMOKE: selector=%#x rc=%#x bytes=%zu\n",selector,(unsigned)rc,returned);return 1; }
     return 0;
 }
+static int allocation_lifetime_test(void)
+{
+    /* More than the old global256 slots and128MiB, across four connections. */
+    for(unsigned round=0;round<4;round++) {
+        for(unsigned i=0;i<138;i++) {
+            struct blue_gpu_gem_new bo={i<128?4096u:4u*1024*1024,BLUE_GPU_BO_WC,0};
+            if(call(BLUE_GPU_SEL_GEM_NEW,&bo,sizeof(bo)))return 1;
+            struct blue_gpu_gem_close close={bo.handle,0};
+            if(call(BLUE_GPU_SEL_GEM_CLOSE,&close,sizeof(close)))return 1;
+        }
+        /* Leave a BO open: client close must reclaim it too. */
+        struct blue_gpu_gem_new pending={4096,BLUE_GPU_BO_WC,0};
+        if(call(BLUE_GPU_SEL_GEM_NEW,&pending,sizeof(pending)))return 1;
+        if(IOServiceClose(connection))return 1;
+        io_service_t service=IOServiceGetMatchingService(kIOMainPortDefault,IOServiceMatching(BLUE_GPU_SERVICE));
+        if(!service)return 1;
+        kern_return_t rc=IOServiceOpen(service,mach_task_self(),0,&connection);
+        IOObjectRelease(service);if(rc)return 1;
+    }
+    puts("LEMON GPU SMOKE: PASS552 BO lifetimes, >160MiB cumulatively and four client closes/reopens");
+    return 0;
+}
 int main(void)
 {
     setvbuf(stdout,NULL,_IOLBF,0);
@@ -72,5 +94,6 @@ int main(void)
     IOConnectUnmapMemory64(connection,data.handle,mach_task_self(),vb);
     struct blue_gpu_gem_close close={ib.handle,0};if(call(0x09,&close,sizeof(close))) return 1;
     close.handle=data.handle;if(call(0x09,&close,sizeof(close))) return 1;
+    if(allocation_lifetime_test())return 1;
     IOServiceClose(connection);puts("LEMON GPU SMOKE: PASS80 userspace writes/maps/fences and shared IOSurface GPU write");return 0;
 }

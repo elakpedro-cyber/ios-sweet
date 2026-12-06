@@ -38,7 +38,7 @@ static void IOLockUnlock(IOLock *p){assert(p==&lock && held==1);held=0;}
 #define IOLog printf
 #define IONew(t,n) new t[n]
 #define IODelete(p,t,n) delete[] p
-class OSObject {public:virtual ~OSObject()=default;void retain(){}void release(){}};
+class OSObject {public:virtual ~OSObject()=default;void retain(){}void release(){}virtual void free(){}};
 static std::vector<OSObject*> objects;
 template<class T>static T *allocate(){auto *p=new T();objects.push_back(p);return p;}
 #define OSTypeAlloc(t) allocate<t>()
@@ -72,7 +72,9 @@ public:
     virtual IOReturn clientMemoryForType(UInt32,IOOptionBits*,IOMemoryDescriptor**){return 4;}
     virtual IOReturn externalMethod(uint32_t,IOExternalMethodArguments*,IOExternalMethodDispatch*,OSObject*,void*){return 4;}
 };
-static bool physicalBad,backendBad,allocFail,prepFail,copyFail;
+static bool physicalBad,backendBad,allocFail,prepFail,copyFail,unmapFail;
+static unsigned unmaps,completions;
+static bool occupied[32768];
 static unsigned calls,hardwareSeq;
 struct Mapping {uint64_t pa;uint8_t *data;uint32_t iova;};
 static std::vector<Mapping> mappings;
@@ -87,7 +89,7 @@ public:
         p->pa=0x104000000ull+objects.size()*0x1000000ull;
         return p;
     }
-    IOReturn prepare(){return prepFail?6:0;}void complete(){}
+    IOReturn prepare(){return prepFail?6:0;}void complete(){completions++;}
     uint64_t getPhysicalSegment(uint32_t off,IOByteCount *span){
         *span=physicalBad?1:4096;
         mappings.push_back({pa+off,bytes.data()+off,0});return pa+off;
@@ -120,11 +122,29 @@ extern "C" bool lemon_gpu_stage1_snapshot(uint32_t *out,unsigned n){
 extern "C" bool lemon_gpu_user_init(){return !backendBad;}
 extern "C" bool lemon_gpu_user_healthy(){return !backendBad;}
 extern "C" bool lemon_gpu_user_map(const uint64_t *pages,unsigned n,bool,uint32_t *out){
-    static uint32_t next=0x40000000;*out=next;
+    unsigned begin=0,run=0;
+    for(unsigned i=0;i<32768;i++) {
+        run=occupied[i]?0:run+1;if(run==n) {begin=i+1-n;break;}
+    }
+    if(run!=n)return false;
+    *out=0x40000000+begin*4096;
     for(unsigned i=0;i<n;i++){
-        bool found=false;for(auto &m:mappings)if(m.pa==pages[i]){m.iova=next+4096*i;found=true;break;}
-        assert(found);
-    }next+=4096*n;return !backendBad;
+        bool found=false;
+        for(auto it=mappings.rbegin();it!=mappings.rend();++it)if(it->pa==pages[i] && !it->iova){
+            it->iova=*out+4096*i;found=true;break;
+        }
+        assert(found);occupied[begin+i]=true;
+    }
+    return !backendBad;
+}
+extern "C" bool lemon_gpu_user_unmap(uint32_t address,unsigned n){
+    unmaps++;
+    if(unmapFail || backendBad) {backendBad=true;return false;}
+    unsigned start=(address-0x40000000)/4096;
+    assert(address>=0x40000000 && start+n<=32768);
+    for(unsigned i=0;i<n;i++) { assert(occupied[start+i]);occupied[start+i]=false; }
+    for(auto &m:mappings)if(m.iova>=address && m.iova<address+n*4096ull)m.iova=0;
+    return true;
 }
 '''
 backend=r'''
@@ -216,7 +236,7 @@ int main(){
     assert(invoke(c,0x46,&s,sizeof(s))==0);
     bos[0].handle=ib.handle;bos[0].flags=BLUE_GPU_SUBMIT_BO_READ;
     blue_gpu_gem_close close={data.handle,0};unsigned retained=residentCount;
-    assert(invoke(c,0x09,&close,sizeof(close))==0 && !c->find(data.handle) && residentCount==retained);
+    assert(invoke(c,0x09,&close,sizeof(close))==0 && !c->find(data.handle) && residentCount+1==retained);
     assert(c->clientMemoryForType(data.handle,&options,&mapped)==kIOReturnNotFound);
     assert(invoke(c,0x46,&s,sizeof(s))==kIOReturnBadArgument);
     IOExternalMethodArguments args;assert(c->externalMethod(0x42,&args,nullptr,nullptr,nullptr)==kIOReturnBadArgument);
@@ -228,6 +248,36 @@ int main(){
     assert(c->externalMethod(0x42,&args,nullptr,nullptr,nullptr)==kIOReturnBadArgument);
     auto oldBytes=residentBytes;residentBytes=LEMON_GPU_USER_SIZE;
     bad.flags=BLUE_GPU_BO_WC;assert(invoke(c,0x42,&bad,sizeof(bad))==kIOReturnNoMemory);residentBytes=oldBytes;
+    auto *life=allocate<LemonGPUClient>();assert(life->initWithTask(kernel_task,nullptr,0,nullptr));
+    unsigned baseCount=residentCount,baseBytes=residentBytes;
+    for(unsigned i=0;i<552;i++) {
+        blue_gpu_gem_new fresh={i<512?4096u:4u*1024*1024,BLUE_GPU_BO_WC,0};
+        assert(invoke(life,BLUE_GPU_SEL_GEM_NEW,&fresh,sizeof(fresh))==0);
+        uint32_t va=life->find(fresh.handle)->iova;auto *oldMemory=life->find(fresh.handle)->memory;
+        unsigned completedBefore=completions;
+        blue_gpu_gem_close done={fresh.handle,0};
+        assert(invoke(life,BLUE_GPU_SEL_GEM_CLOSE,&done,sizeof(done))==0);
+        assert(!life->find(fresh.handle) && residentCount==baseCount && residentBytes==baseBytes);
+        assert(completions==completedBefore+1);
+        blue_gpu_gem_new replacement={fresh.size,BLUE_GPU_BO_WC,0};
+        assert(invoke(life,BLUE_GPU_SEL_GEM_NEW,&replacement,sizeof(replacement))==0);
+        assert(replacement.handle==fresh.handle && life->find(replacement.handle)->iova==va);
+        assert(life->find(replacement.handle)->memory!=oldMemory); /* never recycle mapped CPU backing */
+        done.handle=replacement.handle;assert(invoke(life,0x09,&done,sizeof(done))==0);
+    }
+    blue_gpu_gem_new live={4096,BLUE_GPU_BO_WC,0};assert(invoke(life,0x42,&live,sizeof(live))==0);
+    assert(life->clientClose()==0 && residentCount==baseCount && residentBytes==baseBytes);
+    assert(life->clientClose()==0); /* idempotent close */
+    auto *restarted=allocate<LemonGPUClient>();assert(restarted->initWithTask(kernel_task,nullptr,0,nullptr));
+    assert(invoke(restarted,0x42,&live,sizeof(live))==0);
+    restarted->free();assert(residentCount==baseCount && residentBytes==baseBytes);
+    puts("PASS: >1000 allocations and >256MiB cumulatively, handle/IOVA reuse, client restart/free cleanup");
+    auto *quarantine=allocate<LemonGPUClient>();assert(quarantine->initWithTask(kernel_task,nullptr,0,nullptr));
+    assert(invoke(quarantine,0x42,&live,sizeof(live))==0);
+    unsigned heldCount=residentCount,heldBytes=residentBytes,doneBefore=completions;
+    unmapFail=true;assert(quarantine->clientClose()==0);
+    assert(residentCount==heldCount && residentBytes==heldBytes && completions==doneBefore);
+    unmapFail=false;backendBad=false; /* model reset only; actual core permanently stops */
     backendBad=true;assert(invoke(c,0x40,&p,sizeof(p))==kIOReturnNotReady);backendBad=false;
     assert(c->clientClose()==0);assert(invoke(c,0x40,&p,sizeof(p))==kIOReturnNotReady);
     for(auto *object:objects)delete object;

@@ -9,7 +9,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--xnu',type=Path,required=True)
 tree=parser.parse_args().xnu
 source=(tree/'bsd/dev/lemon_gpu_cp.c').read_text()
-core=source[source.index('/* One shared development'):source.index('bool\nlemon_gpu_stage1_snapshot(uint32_t *out')]
+core=source[source.index('/* Shared synchronous address space.'):source.index('bool\nlemon_gpu_stage1_snapshot(uint32_t *out')]
 core=re.sub(r'^\s*__asm__ volatile\([^\n]+\);','',core,flags=re.M)
 header=(tree/'bsd/dev/lemon_gpu_user.h').read_text()
 packet=re.search(r'static unsigned\nlc_parity\(.*?\n}',source,re.S).group()+ '\n'+re.search(r'static uint32_t\nlc_pkt7\(.*?\n}',source,re.S).group()
@@ -42,11 +42,11 @@ static pmap_t kernel_pmap=(void*)2;
 static struct {vm_offset_t memory,gpu;uint64_t pa;uint32_t wptr,stage1;bool kept;} lc;
 static void *tables;
 static uint32_t buffers[2048],rptr;
-static unsigned mode,delays,submitted,wraps;
+static unsigned mode,delays,submitted,wraps,tlbCalls;
 static bool healthy,tlbOk;
 static const uint64_t tablePA=0x103200000ull,dataPA=0x104000000ull;
 static bool lc_live_context(void){return healthy;}
-static bool lc_tlb(void){return tlbOk;}
+static bool lc_tlb(void){tlbCalls++;return tlbOk;}
 static void lc_report(const char *label){(void)label;}
 static void delay(int us){assert(us==10);delays++;}
 static int kmem_alloc_contig(vm_map_t map,vm_offset_t *out,vm_size_t size,vm_offset_t mask,
@@ -144,7 +144,37 @@ int main(void){
     lu.sequence=0xffffffffu;assert(!lemon_gpu_user_submit(&ib,1,&fence));
     pages[0]=dataPA+1;assert(!lemon_gpu_user_map(pages,1,false,&iova));pages[0]=1ull<<36;assert(!lemon_gpu_user_map(pages,1,false,&iova));
     pages[0]=dataPA;assert(!lemon_gpu_user_map(pages,LEMON_GPU_USER_SIZE/4096+1,false,&iova));
+    for(unsigned i=0;i<LEMON_GPU_USER_SIZE/4096;i++) ((uint64_t *)(lu.tables+4096))[i]=dataPA|3;
     lu.pages=LEMON_GPU_USER_SIZE/4096;assert(!lemon_gpu_user_map(pages,1,false,&iova));
+    setup(0);assert(lemon_gpu_user_init());pages[0]=dataPA;pages[1]=dataPA+4096;
+    for(unsigned i=0;i<2048;i++) {
+        assert(lemon_gpu_user_map(pages,2,false,&iova) && iova==LEMON_GPU_USER_VA);
+        unsigned invalidations=tlbCalls;
+        assert(lemon_gpu_user_unmap(iova,2) && tlbCalls==invalidations+1 && lu.pages==0);
+        assert(!((uint64_t *)(lu.tables+4096))[0]);
+    }
+    assert(lemon_gpu_user_map(many,513,false,&iova));
+    uint32_t tail;assert(lemon_gpu_user_map(pages,2,false,&tail));
+    assert(lemon_gpu_user_unmap(iova,513));
+    ib.iova=iova;ib.dwords=4;
+    assert(!lemon_gpu_user_submit(&ib,1,&fence)); /* unmapped hole below high water */
+    assert(lemon_gpu_user_map(pages,2,true,&iova) && iova==LEMON_GPU_USER_VA);
+    assert((((uint64_t *)(lu.tables+4096))[0]>>6&3)==3);
+    assert(lemon_gpu_user_unmap(iova,2));
+    assert(!lemon_gpu_user_unmap(tail+1,2) && !lu.stopped);
+    assert(!lemon_gpu_user_unmap(LEMON_GPU_USER_VA-4096,1));
+    assert(!lemon_gpu_user_unmap(tail,LEMON_GPU_USER_SIZE/4096));
+    assert(!lemon_gpu_user_unmap(iova,2)); /* double unmap */
+    assert(lemon_gpu_user_unmap(tail,2) && !lu.pages);
+    assert(lemon_gpu_user_map(pages,2,false,&iova));tlbOk=false;
+    assert(!lemon_gpu_user_unmap(iova,2) && lu.stopped);
+    tlbOk=true;assert(!lemon_gpu_user_map(pages,2,false,&tail));
+    setup(0);assert(lemon_gpu_user_init());
+    assert(lemon_gpu_user_map(pages,2,false,&iova));
+    uint64_t saved=((uint64_t *)(lu.tables+4096))[0];
+    rptr=(lc.wptr+1)&1023;
+    assert(!lemon_gpu_user_unmap(iova,2) && lu.stopped);
+    assert(((uint64_t *)(lu.tables+4096))[0]==saved); /* no PTE change while busy */
     for(unsigned failure=1;failure<=3;failure++){
         setup(failure);if(failure==3)tlbOk=false;
         assert(!lemon_gpu_user_init());if(failure==2)assert(!tables);if(failure==3)assert(tables && lu.stopped);
