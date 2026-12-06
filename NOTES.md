@@ -4,6 +4,28 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V54 GRAPHICS INSTALLED / REBOOT COMMANDED (2026-12-06): user said "готово".
+Run47578112520 SUCCESS exact32c2a788d0ccc8cd8d2af180b1f024b847cd37b1.
+Downloadedresearch/v54-userspace all10manifesthashes verified; all9MachOplain
+arm64iOS16/all4KiBcodeslots/platform/boundsPASS. Minimalcontrollerdependency
+regressionPASS; itsSHAexact8360157a... matchesinstalledminimalv51, unchanged.
+Comparedv52manifest+v53runneroverride, installedONLY4changedfiles:
+bluegl.dylib 53f69c156d360a42d7b578533d1523bd8192a26c7e5adf34f1bd894182011ec1,
+blueeagl-gl.dylib 013b889a64abe3b4256474b5e74413d1f1f21c3a5a8953d680a83bb69a7d0a48,
+blueeagl.dylib 400db054b66271f5707fca8bb048429eff1fb54b730ea2c156fcabaf1e8ec5f0,
+eagl-test 7ce897f5b2a9eddb15d5346188788090eeb380f5aac67f9b4eac03b6a1f115aa.
+Freshjournal17transactions/1416latesthome sectorsALLalreadyondisk. Freshlocal
+qcow2checkpoint, fsckpre/postOK, all4rootwheel0755/filehashes/cachedlaunchd
+unchangedverified. Bundle research/gpu-v54-phone-update
+133ranges/19005440bytes afterSHA 2adb836d6cc69cb3e3035484eed2e73664a56caf133b365860caae7cdbd7f234.
+Guardedinstaller verifiedallpreimages/protectedhashes, wrote/readbackall133,
+thenrecheckedwholebundle; phonejournalstart=end0x791800. Fullboot94ce522bb26618ea478a78d7e0f03cb81dcdb75fd9836086a945b85717d27288,
+recovery/dtbo unchanged. adb reboot returned0; installlogresearch/v54-install.log.
+No newCI/kernelthisturn. Give~6minfromreboot thenTWRP andreadNEWUUID+guard/
+smokeactualexit0/Mesa submit/realpixels/EAGL/ready/restart. Patch0007normalizes
+readonlyBOsubmitflags; runtimefix/GPUshaders/CAacceleration NOTyetproven.
+Allrealpixel/exit0gatesretained. DoNOTclaimaccelerationfrominstallalone.
+
 V54 USERSPACE-ONLY CI STARTED: run47578112520 in_progress exact
 32c2a788d0ccc8cd8d2af180b1f024b847cd37b1 fork/lemon-gpu-mesa.
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47578112520
