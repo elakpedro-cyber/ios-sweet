@@ -123,3 +123,14 @@ flags include WRITE; the kernel rejects that combination. Patch0007 omits the
 submit WRITE bit for GPU-read-only allocations, preserving the kernel check.
 A host test against the actual kernel request code reproduces rejection with
 WRITE and acceptance with READ/DUMP. Actual pixels still need phone validation.
+
+The v54 phone run verified actual FD610 triangle pixels and both public/CA
+EAGL IOSurface and readback images with zero wrong pixels. Activation stayed
+off because the public setCurrentContext call returned NO. The native Apple
+setter also updates a driver-owned auxiliary TLS key; its primary TLS30 store
+succeeded, so the getter and rendering worked despite the failure result.
+The iOS shim now owns switching for its contexts: it binds real Mesa, commits
+TLS30 and its own retained-thread-context key, and rolls back on errors.
+A destructor releases the current context on thread exit. The getter and all
+pixel/API verdicts are unchanged. Real-pthread host tests use GL/ObjC doubles;
+phone confirmation and interface performance remain required.

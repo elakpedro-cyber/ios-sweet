@@ -4,6 +4,32 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V54 REAL GPU RENDERING VERIFIED / V55 EAGL SETTER PREPARED (2026-12-06): user
+returnedTWRP. Readonlykernelring research/lemon-v54-log.bin/.txt181786bytes
+flush37 +v54-phone-logs. NEWUUID98229538-0866-4CBA-BF0B-65A8BFA66D26.
+Guardrc0held1flags7; smokePASSexit0; trianglePASSexit0:32640red/65536,total0wrong,
+fnv14ac59c5. MesaFD610/OpenGLES3.2 actualGPUshaderpixels NOWPROVEN. readonlyBO
+normalizationworked. EAGLbothpublic/CArealIOSurface+readpixels0wrongof65536,
+fnv4f511dc5 each, glerror0. ONLYfailurepublicsetCurrentContextBOOL; currentContext
+readbackcorrect, drawsuccessful. EAGLexit1,parentexit1,no samebootready/GUIaccel.
+Actual20H392privateassemblyresearch/inspect_v55_setcurrent.py andhelper.py:
++[EAGLContextsetCurrentContext:]1d3f517ec callshelper1d3f52764, writesTLS30then
+secondkeyloadedfromglobal, returnsfalseonTLSerror. NativegetterreadsTLS30;
+firststoreworked, auxiliaryAppleTLSpathfailed. Exactkeyvalue/errnonotcaptured;
+notclaimedkernelAPIglobalfailure. Hoststandin nevermodeledsecondarykey.
+NewiOS-onlyclasssetter forOWNshimcontexts bindsREALMesa, setsstandardTLS30,
+andmaintainsownpthreadkeywithstrongownership/destructor. Correctnilunbind,
+retainsnew/releasesold onlyaftercommit; bind/TLS/keyerrorsreturnNO+rollback.
+Foreigndrivercontextsdelegatedonlywhennotmixingwithownedstate; mixedrequest
+returnsNO. ActualMethodreturn/argABIcheckedbeforehook; Darwin getterunchanged.
+Contextstatealready__thread. HostBLUE_HOST keepsitsstandin; newtestextracts
+ACTUALiOSsetter andusesrealpthreadthreads/keys+ObjC/GLdoubles. C11WallWextraWerror
+ASanUBSan: switch/idempotent/nil/2threadindependence/exitcleanup/foreignpolicy/
+bindfailure/TLSfailure/keyfailure rollbackPASS; allocationfailuretestPASS.
+No testweakened, no forcedready/pixelskip. gpu/build-lemon.sh runsnewtest inCI.
+No phonewrites/rebootthisturn. PushONEuserspaceCI thenstopperpreference. Native
+SDKcompile/phoneAPIresult/CAUIaccelerationpending; kernelv50unchanged.
+
 V54 GRAPHICS INSTALLED / REBOOT COMMANDED (2026-12-06): user said "готово".
 Run47578112520 SUCCESS exact32c2a788d0ccc8cd8d2af180b1f024b847cd37b1.
 Downloadedresearch/v54-userspace all10manifesthashes verified; all9MachOplain

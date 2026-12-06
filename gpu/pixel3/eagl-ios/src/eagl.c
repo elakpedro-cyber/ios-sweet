@@ -4279,6 +4279,80 @@ private_set(id self, struct eagl_private *p)
 	}
 }
 
+#ifndef BLUE_HOST
+/* LEMON CURRENT BEGIN: own contexts use Mesa plus OpenGLES's standard TLS30.
+ * Apple's secondary TLS key belongs to its driver initialization, which we replace. */
+static pthread_key_t current_owner_key;
+static pthread_once_t current_owner_once = PTHREAD_ONCE_INIT;
+static int current_owner_error;
+static BOOL (*original_set_current)(id, SEL, id);
+
+static struct eagl_private *
+private_for(struct eagl *e)
+{
+	return e ? (struct eagl_private *)((char *)e - __builtin_offsetof(struct eagl_private, e)) : NULL;
+}
+
+static void
+current_owner_destroy(void *object)
+{
+	struct eagl *e = context_of((id)object);
+	if (e && pthread_getspecific(30) == private_for(e))
+		(void)pthread_setspecific(30, NULL);
+	if (e && current == e) {
+		(void)hakios_gl_make_current(NULL);
+		current = NULL;
+	}
+	((void (*)(id, SEL))objc_msgSend)((id)object, sel_registerName("release"));
+}
+
+static void
+current_owner_create(void)
+{
+	current_owner_error = pthread_key_create(&current_owner_key, current_owner_destroy);
+}
+
+static BOOL
+my_setCurrentContext(id class, SEL selector, id object)
+{
+	struct eagl *next = object ? context_of(object) : NULL;
+	struct eagl *before = current;
+	void *old_private = pthread_getspecific(30);
+	if (pthread_once(&current_owner_once, current_owner_create) || current_owner_error)
+		return NO;
+	id old = (id)pthread_getspecific(current_owner_key);
+	if (object && !next) {
+		if (old) return NO;  /* Do not mix the two drivers' ownership protocols. */
+		return original_set_current(class, selector, object);
+	}
+	if (old_private != private_for(old ? context_of(old) : NULL)) {
+		if (object) return NO;
+		return original_set_current(class, selector, nil);
+	}
+	if (object) ((id (*)(id, SEL))objc_msgSend)(object, sel_registerName("retain"));
+	if (!hakios_gl_make_current(next ? next->gl : NULL)) {
+		(void)hakios_gl_make_current(before ? before->gl : NULL);
+		if (object) ((void (*)(id, SEL))objc_msgSend)(object, sel_registerName("release"));
+		return NO;
+	}
+	if (pthread_setspecific(30, private_for(next))) {
+		(void)hakios_gl_make_current(before ? before->gl : NULL);
+		if (object) ((void (*)(id, SEL))objc_msgSend)(object, sel_registerName("release"));
+		return NO;
+	}
+	if (pthread_setspecific(current_owner_key, (void *)object)) {
+		(void)pthread_setspecific(30, old_private);
+		(void)hakios_gl_make_current(before ? before->gl : NULL);
+		if (object) ((void (*)(id, SEL))objc_msgSend)(object, sel_registerName("release"));
+		return NO;
+	}
+	current = next;
+	if (old) ((void (*)(id, SEL))objc_msgSend)(old, sel_registerName("release"));
+	return YES;
+}
+/* LEMON CURRENT END */
+#endif
+
 static id
 my_initWithAPI(id self, SEL selector, unsigned long api, id properties)
 {
@@ -4699,6 +4773,18 @@ install(void)
 		}
 		replaced++;
 	}
+#ifndef BLUE_HOST
+    Method setter = class_getClassMethod(class, sel_registerName("setCurrentContext:"));
+    char result_type[8] = {0}, argument_type[8] = {0};
+    if (setter && method_getNumberOfArguments(setter) == 3) {
+        method_getReturnType(setter, result_type, sizeof(result_type));
+        method_getArgumentType(setter, 2, argument_type, sizeof(argument_type));
+        if ((result_type[0] == 'B' || result_type[0] == 'c') && argument_type[0] == '@') {
+            original_set_current = (BOOL (*)(id, SEL, id))method_setImplementation(setter, (IMP)my_setCurrentContext);
+            say("hakios-gl: +[EAGLContext setCurrentContext:] uses Mesa/TLS ownership\n");
+        }
+    }
+#endif
 	say("hakios-gl: %u of %zu methods of EAGLContext are ours; OpenGL ES by %s\n", replaced,
 	    sizeof(methods) / sizeof(methods[0]), hakios_gl_library());
 }

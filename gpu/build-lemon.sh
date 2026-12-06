@@ -3,6 +3,7 @@ set -euo pipefail
 H=$(cd "$(dirname "$0")" && pwd)
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode_16.4.app/Contents/Developer}
 python3 "$H/../tools/test-lemon-gpu-check.py"
+python3 "$H/../tools/test-eagl-current.py"
 bash "$H/build-ci-fallback.sh"
 bash "$H/pixel3/mesa-ios/build-mesa-ios.sh"
 bash "$H/pixel3/eagl-ios/build.sh"
