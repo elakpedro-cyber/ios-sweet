@@ -4,6 +4,35 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V58 MATCHING KERNEL + EAGL INSTALLED / REBOOT COMMANDED (2026-12-06): user ready.
+CI47631810887 SUCCESS exact5a0c515e03ccce31dd98d72ec804244508c518ff.
+Native kernel/SDKbuild + IOSurfacewrap/keys/existingregressions allPASS.
+Both downloaded artifact ZIPdigests verified against GitHub: kernel15980517757
+67055903bytes SHA3d4e2e8f2ed22ce95d4f36eb9261e3a8acef828e56e10abc3bf9af417e556f49;
+userspace15980570589 5343047bytes SHA0cb252435a455f56b83f31b1f57e47f733d2af1dbc000de78a8e148877d342eb.
+All manifest filehashes and9MachO arm64/iOS16/4KiBcode slots verified; runner
+libSystem-only and unchangedv56runner/v54Mesa confirmed. ONLY3changedfiles:
+blueeagl-gl.dylib2550c108073cce4caba54ffe9b05fd2f079a770740688e8bd2342b3a3e43a558,
+blueeagl.dylib361842edfab6bb2a227c50a177f7642098ecc5bf5e846d19d031c5b18233c39d,
+eagl-testd885c2547b90e0353f05ced4a3ac4a3e7cdf8fcc8fab3858f1346e53ba72265b.
+Fresh journal17transactions/1408home sectors allapplied; localCOW checkpoint,
+HFSfsckpre/postOK, filehashes/rootwheel/modes/cachedlaunchd unchangedverified.
+Guarded bundle36ranges741376bytes afterSHA7998b02175705376fc13816c1db007a391a0b0a0e3c892997bbdfc82a706a04f,
+written/readback36/36 thenwholebundlechecked. Journalempty start=end7ddc00.
+Then matchingkernel188a831cb115bc89a655748def8ebc6ba20338e9df3b226dc5d9f50f1b29ce30
+packaged withIDENTICALv57ADT/all552bytebootargs. Wrap/key markers verified.
+Image shim/out/lemon-gpu-stage1-v58/boot-lemon-gpu-stage1-v58.img17104896bytes
+prefix664c13f34186fe06381c6e453819bbc1039c5ae5b261a033589f2c389d34cffb.
+Guarded oldfullboot27e73e93 backupresearch/v58-previous-full-boot.img.
+Bootwritten4176blocks/readbackverified. NEW FULL BOOT SHA
+0518c2d9c0591bb3486e2d75a5527e5b63c94b03d3f1ee62a05378849df1dece.
+Recovery/dtbo unchanged. adb reboot returned0. No new Actionsrun.
+NEXT aftertests/UIobservation returnTWRP andreadNEWUUID; verify newwrapframework/
+selector6+IOSurfaceAddress livealias/bulkattachments + ca-wrapactualGPU pixels,
+allstrictgateexit0/samebootready; newbackboarddPIDmustlogLEMONCAFRAME notjust
+contextON and nooldselector6crash. CheckUIperformance then; no guarantee yet.
+Power/volume supportretained. Futureuserdata installers guard NEW0518c2d9.
+
 V58 FULL CI STARTED: run47631810887 queued exact
 5a0c515e03ccce31dd98d72ec804244508c518ff fork/lemon-bringup.
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47631810887
