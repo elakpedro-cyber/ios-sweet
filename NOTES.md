@@ -4,6 +4,40 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V56 RENDERER ACTIVATED / V57 PM6125 BUTTONS PREPARED (2026-12-06): user
+reported no perceived speedup, red clocks/black wallpaper and idle screen off;
+requested working buttons. Phone returned TWRP/replugged. Readonly log168651bytes
+flush16 research/lemon-v56-log.* +v56-phone-logs. NEWUUID
+3D8CD744-C06E-4D35-A671-BFEF40FEC221 matches real readiness marker.
+All actual GPU/pixel/EAGL/UI gates PASS0 again; controller signalled verified
+backboardd56, replacement271 started. FIRST PROOF BLUEEAGL ON IN BACKBOARDD,
+window-server hooks installed, new CA GLES3.2Mesa26.3.1/FD610context created.
+No panic. This proves activation/context, NOT completed CA frames or UI speedup.
+Only pre-restart framebuffer counters visible; do not claim acceleration.
+
+Buttons were explicitly disabled by lemon minimal-board patch. Reuse existing
+sweet_keys.c + sweet_hid_key power/volume HID service instead of new stack.
+Actual running DT pulled research/v57-running.dtb/.dts, input/iomem snapshot
+v57-button-device.txt: core01c40000, observer03e00000, config01c0a000, EE0.
+TWRP dmesg confirms arbiter v5/0x50010000, PM6125 SID0. PON0810 bits0/1 =
+Power/VolumeDown; DT linuxcodes116/114. VolumeUp DT gpio phandlePM6125,pin5,
+active-low/code115 -> SID0 GPIO5c410, PPID0c4. Linux pinned pm8941-pwrkey.c,
+pinctrl-spmi-gpio.c and spmi-pmic-arb.c confirm bits/registers/v5observer layout.
+New patch0050 (CI0131) sets only lemon board addresses, enables existingworker,
+read-only EXT_READL commands; no PMIC config/reset/IRQ writes. 20ms sampling,
+2valid sample debounce, independent key states; failures do not invent releases;
+observer timeout permanently quarantines lane to prevent stale completions.
+GPIO input/enabled checks retained; badGPIO never disables working PON.
+Existing sweetkeys=0 off switch retained. Physical deep-suspend wake not claimed:
+current port only needs to wake idle userspace-blackened display.
+Host actual-source C11WallWextraWerrorASanUBSan PASS: mapping/read commands,
+all3press/release/bounce/hold/read failures/addresswhitelist/timeout quarantine.
+Both lemon and original sweet full-source syntax checked; reverse patch dryrunOK.
+Native kernel compile and actual key events/screen wake pending.
+Launch ONE full kernelCI then stop. Phone remains TWRPv50kernel/v56runner;
+no phone writes/reboot this turn. Next verifybuild, package v57boot preserving
+currentflags and userspace, then test Power shortpress afterdisplayoff + logs.
+
 V56 CONTROLLER INSTALLED / REBOOT COMMANDED (2026-12-06): user said ready.
 Short CI47628440115 SUCCESS exact2db09ab76505f5440995006104c42f27a8521022.
 Native supervision tests + actual iOS SDK build PASS. All3artifact hashes and
