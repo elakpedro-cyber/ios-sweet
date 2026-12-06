@@ -4,6 +4,29 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V55 EAGL INSTALLED / REBOOT COMMANDED (2026-12-06): user said "готово".
+Run47626576766 SUCCESS exact9a63c9bef1e8566837a63a780bdc855adaa99e85.
+Nativepthreadownership/rollback/keyfailuretests+actualiOSSDKcompilePASS.
+Downloadedresearch/v55-userspace all10manifesthashes verified; all9MachOplain
+arm64iOS16/all4KiBcodeslots/platform/boundsPASS, minimalcontrollerdependency
+regressionPASS. Newblueeagl-gl containsnativeMesa/TLSsettermarker. Comparedv54,
+installedONLY3changedfiles:
+blueeagl-gl.dylib 51690019e2ceb47f705b6962453c8a2c26df0ff79d834076b21847d3c8c51ee2,
+blueeagl.dylib fe6e9027b568d9eca97a5e2b8d0193933f3ddc8e03f00f2e4eb5c010efbc25f0,
+eagl-test a38a3d0c786c301dc034efd9baff9961d768c46dd424edea02a284e07907035a.
+Mesaactualrenderprovenv54unchanged; supervisor8360157a...unchanged.
+Freshjournal17transactions/1408latesthome sectorsALLalreadyondisk. Freshlocal
+qcow2checkpoint, fsckpre/postOK, all3rootwheel0755/filehashes/cachedlaunchd
+unchangedverified. Bundle research/gpu-v55-phone-update
+34ranges/729088bytes afterSHA 1a19c3bd2c9b9850d8ab6d569bbc3e6bba69419e31040abff7a292f609669399.
+Guardedinstaller verifiedallpreimages/protectedhashes, wrote/readbackall34,
+thenrecheckedwholebundle; phonejournalstart=end0x420e00. Fullboot94ce522bb26618ea478a78d7e0f03cb81dcdb75fd9836086a945b85717d27288,
+recovery/dtbo unchanged. adb reboot returned0; research/v55-install.log retained.
+No newCI/kernelthisturn. Give~6min thenTWRP andreadNEWUUID+strictpublicsetter/
+currentContext/nil/public+CApixels/actualEAGLexit0/samebootready/backboarddrestart.
+Alltestgatesretained; noforceAPIbool/no markerfake. GPUoffscreenalreadyproven,
+butnativeEAGLsetterfix andCAUIacceleration/performance stillawaitphoneproof.
+
 V55 USERSPACE-ONLY CI STARTED: run47626576766 in_progress exact
 9a63c9bef1e8566837a63a780bdc855adaa99e85 fork/lemon-gpu-mesa.
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47626576766
