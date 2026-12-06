@@ -4,6 +4,32 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V55 ALL GPU GATES PASS / V56 SERVICE RESTART FIX PREPARED (2026-12-06): user
+returnedTWRP. Readonlykernelring research/lemon-v55-log.bin/.txt184908bytes
+flush43 +v55-phone-logs. NEWUUID3225353E-A0F0-47D8-B735-D51014053633.
+Smoke170PASSexit0, triangle247PASSexit0(32640red/0wrong), EAGL267PASSexit0:
+publicsetCurrentContextNOWPASS, getter/nilPASS, public+CAIOSurface/readpixels
+all0wrong, GLerror0. CI268PASS0. ControllerwroteREALsamebootready37bytesmatching
+UUID, loggedPASSMesa+IOSurface. AllrealGPUtestsfinallyPASS, no weakenedgate.
+ActivationDIDNOTreachbackboardd: /bin/launchctl spawnfailedENOENT2, activate-end
+err2; no backboarddrestart/ONinbackboardd (onlyONineagl-test). Initialdaemon
+56stillsoftware. DoNOTclaimUIaccel. Exactmissingfilevsloadernotdisk-inspected,
+buthelperunusable. Cachedactualjob com.apple.backboardd KeepAliveTRUE,
+ProgramArguments/usr/libexec/backboardd; mobile/Interactive.
+Newrunnerrestart_backboardd useslibprocenumeration exactname+fullpathwhitelist,
+requiresuniquePID>1/notself andcompletePIDlist, sendsONLYSIGTERM (sameintended
+launchctloperation). Existinglaunchdjobrespawnsnewdaemonwithactualreadygate.
+No externalCLI/no arbitrarynamekill/globalpolicychange. HelpersABI verified
+exactXNUlibprocprototypes AND actual20H392cacheexports:
+proc_listpids1c2618120, proc_name1c2614f90, proc_pidpath1c26139a0.
+HostactualcodeC11WallWextraWerrorASanUBSan: uniquecorrectsignal, missing/duplicate/
+wrongpath/enumerationerror/truncation/misaligneddata/signalfailure allPASS;
+existingrealchild/status/timeout/idle/flushregressionsPASS. NativeSDKcompilepending.
+No phonewrites/rebootthisturn; currentTWRPv55EAGL/v54Mesa/v50kernel. PushONE
+SHORTCIbranchlemon-gpu-runner thenstopperpreference. Afterartifactverifyinstall
+ONLYrunner(freshjournal/COW, protectedfullboot94ce522bguard), retryalltestsand
+lookforNEWbackboarddPID/constructorON/realCAframes, thenuserUIperformance.
+
 V55 EAGL INSTALLED / REBOOT COMMANDED (2026-12-06): user said "готово".
 Run47626576766 SUCCESS exact9a63c9bef1e8566837a63a780bdc855adaa99e85.
 Nativepthreadownership/rollback/keyfailuretests+actualiOSSDKcompilePASS.

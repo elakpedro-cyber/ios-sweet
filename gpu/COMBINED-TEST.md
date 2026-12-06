@@ -134,3 +134,11 @@ TLS30 and its own retained-thread-context key, and rolls back on errors.
 A destructor releases the current context on thread exit. The getter and all
 pixel/API verdicts are unchanged. Real-pthread host tests use GL/ObjC doubles;
 phone confirmation and interface performance remain required.
+
+The v55 phone run passed every GPU/API/pixel gate and wrote the matching boot
+UUID marker. Interface activation did not happen because spawning
+`/bin/launchctl` returned ENOENT. The runner now locates the unique process
+named backboardd with executable `/usr/libexec/backboardd` and sends SIGTERM.
+Its existing launchd KeepAlive job starts the replacement; no external CLI is
+needed. Success of the signal alone does not prove that the restarted service
+uses the GPU: check the new backboardd PID, renderer log and actual interface.

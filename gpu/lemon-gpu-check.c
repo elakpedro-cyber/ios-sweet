@@ -24,6 +24,9 @@ extern char **environ;
  * These functions return an errno value directly, not -1. */
 extern int proc_get_dirty(pid_t pid,uint32_t *flags);
 extern int proc_set_dirty(pid_t pid,bool dirty);
+extern int proc_listpids(uint32_t type,uint32_t typeinfo,void *buffer,int bytes);
+extern int proc_name(int pid,void *buffer,uint32_t bytes);
+extern int proc_pidpath(int pid,void *buffer,uint32_t bytes);
 #define READY "/private/var/run/lemon-gpu-ready"
 static void logmsg(const char *format,...)
 {
@@ -144,6 +147,30 @@ static int run(char *const args[],unsigned seconds)
     flushlog();
     return failed;
 }
+static int restart_backboardd(void)
+{
+    int pids[2048],found=0;pid_t target=-1;
+    int bytes=proc_listpids(1,0,pids,sizeof(pids)); /* PROC_ALL_PIDS */
+    if(bytes<=0 || bytes>=(int)sizeof(pids) || bytes%(int)sizeof(pids[0])) {
+        logmsg("LEMON GPU CHECK: process enumeration failed bytes=%d errno=%d\n",bytes,errno);return 1;
+    }
+    for(int i=0;i<bytes/(int)sizeof(pids[0]);i++) {
+        if(pids[i]<=1 || pids[i]==getpid())continue;
+        char name[32]={0},path[4096]={0};
+        if(proc_name(pids[i],name,sizeof(name))<=0 || strcmp(name,"backboardd"))continue;
+        if(proc_pidpath(pids[i],path,sizeof(path))<=0 || strcmp(path,"/usr/libexec/backboardd"))continue;
+        target=pids[i];found++;
+    }
+    if(found!=1) {
+        logmsg("LEMON GPU CHECK: expected one backboardd, found=%d; restart refused\n",found);return 1;
+    }
+    /* launchd's existing KeepAlive job starts the replacement with our marker. */
+    if(kill(target,SIGTERM)) {
+        logmsg("LEMON GPU CHECK: restart signal pid=%d failed errno=%d\n",target,errno);return 1;
+    }
+    logmsg("LEMON GPU CHECK: restart requested for backboardd pid=%d\n",target);
+    return 0;
+}
 int main(void)
 {
     int active_error=hold_active();
@@ -196,6 +223,5 @@ int main(void)
     if(close(marker))failed=1;
     if(failed || rename(temporary,READY)){unlink(temporary);return 1;}
     logmsg("LEMON GPU CHECK: PASS Mesa pixels + IOSurface; enabling renderer for this boot\n");
-    char *restart[]={"/bin/launchctl","kill","SIGTERM","system/com.apple.backboardd",NULL};
-    return run(restart,15);
+    return restart_backboardd();
 }

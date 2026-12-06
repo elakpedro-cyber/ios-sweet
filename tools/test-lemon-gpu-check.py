@@ -14,6 +14,7 @@ headers = '''#define _DARWIN_C_SOURCE 1
 #include <spawn.h>
 #include <signal.h>
 #include <stdio.h>
+#include <string.h>
 #include <stdarg.h>
 #include <errno.h>
 #include <unistd.h>
@@ -26,6 +27,28 @@ headers = '''#define _DARWIN_C_SOURCE 1
 #include <poll.h>
 #endif
 extern char **environ;
+static int restart_mode,restart_signals;
+#define TARGET_PID 42424242
+static int proc_listpids(uint32_t type,uint32_t info,void *buffer,int bytes){
+    assert(type==1 && !info && bytes>=(int)(4*sizeof(int)));
+    if(restart_mode==4){errno=EPERM;return -1;}
+    if(restart_mode==5)return bytes;
+    if(restart_mode==6)return 5;
+    int ids[]={1,(int)getpid(),TARGET_PID,TARGET_PID+1};
+    memcpy(buffer,ids,sizeof(ids));return sizeof(ids);
+}
+static int proc_name(int pid,void *buffer,uint32_t bytes){
+    return snprintf(buffer,bytes,"%s",restart_mode==1?"other":
+        (pid==TARGET_PID || restart_mode==2)?"backboardd":"other");
+}
+static int proc_pidpath(int pid,void *buffer,uint32_t bytes){
+    (void)pid;return snprintf(buffer,bytes,"%s",restart_mode==3?"/usr/bin/other":"/usr/libexec/backboardd");
+}
+static int test_kill(pid_t pid,int signal){
+    if(pid==TARGET_PID){assert(signal==SIGTERM);if(restart_mode==7){errno=EPERM;return -1;}restart_signals++;return 0;}
+    return kill(pid,signal);
+}
+#define kill test_kill
 static uint32_t dirty_flags;
 static int dirty_get_error,dirty_set_error,dirty_calls;
 static bool dirty_ignore_set;
@@ -53,6 +76,9 @@ int main(void) {
     dirty_set_error=0;dirty_ignore_set=true;assert(hold_active()==EBUSY && active_held);
     release_active();dirty_ignore_set=false;
     puts("PASS: own idle-exit assertion, state readback, preserved prior state and API errors");
+    assert(restart_backboardd()==0 && restart_signals==1);
+    for(restart_mode=1;restart_mode<=7;restart_mode++)assert(restart_backboardd()==1 && restart_signals==1);
+    puts("PASS: restart only the unique matching daemon, preserve others, reject failures");
     errno=EAGAIN;logmsg("LEMON GPU CHECK: logger errno preservation test\n");
     if(errno!=EAGAIN || log_flushes!=0)return 1;
     flushlog();if(errno!=EAGAIN || log_flushes!=1)return 1;
