@@ -4,6 +4,29 @@
 
 ### RESUMED: V42 PROTECTED DRAW PREPARED (2026-12-05)
 
+V57 BUTTON BOOT INSTALLED / REBOOT COMMANDED (2026-12-06): user ready.
+CI47629559536 SUCCESS exactc0812f6e7807484dccd165d7cce1034ec27afccd.
+Native kernel build + new PM6125 button test + full existing regression suite
+all PASS. Kernel artifact15978713783 ZIP67047074 SHA
+00ebbfc0db6e5db869ad6ed08a7533609b8a9715ca60c608e79628a7f6312aee
+verified against GitHub artifact digest. Kernel SHA
+71485d9a6198908c01e9d2feba45f4afe13efb6716c007525718e0b1a8fc337c,
+manifest and new LEMON KEYS markers verified. Packaged with existing v50 loader,
+identical ADT and all552bytes bootargs (including graphics gates/touch/5cores/30Hz).
+Image shim/out/lemon-gpu-stage1-v57/boot-lemon-gpu-stage1-v57.img17088512bytes,
+prefixSHA7383abc21d1b4c5d2ce6be654acc526bf45de45256f33f72911437554a1bca40.
+Beforewrite exact full v50boot94ce522b backed up research/v57-previous-full-boot.img.
+Boot partition identity/size and recovery/dtbo hashes checked before/after.
+Written4172blocks/readbackprefix verified. NEW FULL BOOT SHA
+27e73e9338d90bc6003db831d94da2d0354a90ab1515efc71764ee9e51b5f885.
+Recovery/dtbo unchanged; no userdata writes; v56controller/v55EAGL/v54Mesa retained.
+adb reboot returned0. No new Actions run. Physical key/wake behavior not yet tested.
+NEXT user: after clocks appear, short Power off/on (no long hold), then volume;
+if display already dark short Power to wake. Report wake result, then TWRP for
+new log: SWEET KEYS arbiter/APID/readstatus + LEMON KEYS edges/HIDclientcounts,
+new UUID/GPU activation/frame results. Host PASS is not hardware wake proof.
+Future userdata installers must guard NEW full boot27e73e93, not previous94ce522b.
+
 V57 BUTTON KERNEL CI STARTED: run47629559536 in_progress exact
 c0812f6e7807484dccd165d7cce1034ec27afccd branchlemon-bringup.
 https://github.com/elakpedro-cyber/ios-sweet/actions/runs/47629559536
